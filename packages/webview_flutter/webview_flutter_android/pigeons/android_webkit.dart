@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -8,15 +8,13 @@ import 'package:pigeon/pigeon.dart';
   PigeonOptions(
     copyrightHeader: 'pigeons/copyright.txt',
     dartOut: 'lib/src/android_webkit.g.dart',
-    kotlinOut:
-        'android/src/main/java/io/flutter/plugins/webviewflutter/AndroidWebkitLibrary.g.kt',
+    kotlinOut: 'android/src/main/java/io/flutter/plugins/webviewflutter/AndroidWebkitLibrary.g.kt',
     kotlinOptions: KotlinOptions(
       package: 'io.flutter.plugins.webviewflutter',
       errorClassName: 'AndroidWebKitError',
     ),
   ),
 )
-
 /// Mode of how to select files for a file chooser.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebChromeClient.FileChooserParams.
@@ -80,14 +78,110 @@ enum ConsoleMessageLevel {
   unknown,
 }
 
+/// The over-scroll mode for a view.
+///
+/// See https://developer.android.com/reference/android/view/View#OVER_SCROLL_ALWAYS.
+enum OverScrollMode {
+  /// Always allow a user to over-scroll this view, provided it is a view that
+  /// can scroll.
+  always,
+
+  /// Allow a user to over-scroll this view only if the content is large enough
+  /// to meaningfully scroll, provided it is a view that can scroll.
+  ifContentScrolls,
+
+  /// Never allow a user to over-scroll this view.
+  never,
+
+  /// The type is not recognized by this wrapper.
+  unknown,
+}
+
+/// Type of error for a SslCertificate.
+///
+/// See https://developer.android.com/reference/android/net/http/SslError#SSL_DATE_INVALID.
+enum SslErrorType {
+  /// The date of the certificate is invalid.
+  dateInvalid,
+
+  /// The certificate has expired.
+  expired,
+
+  /// Hostname mismatch.
+  idMismatch,
+
+  /// A generic error occurred.
+  invalid,
+
+  /// The certificate is not yet valid.
+  notYetValid,
+
+  /// The certificate authority is not trusted.
+  untrusted,
+
+  /// The type is not recognized by this wrapper.
+  unknown,
+}
+
+/// Options for mixed content mode support.
+///
+/// See https://developer.android.com/reference/android/webkit/WebSettings#MIXED_CONTENT_ALWAYS_ALLOW
+enum MixedContentMode {
+  /// The WebView will allow a secure origin to load content from any other
+  /// origin, even if that origin is insecure.
+  alwaysAllow,
+
+  /// The WebView will attempt to be compatible with the approach of a modern
+  /// web browser with regard to mixed content.
+  compatibilityMode,
+
+  /// The WebView will not allow a secure origin to load content from an
+  /// insecure origin.
+  neverAllow,
+}
+
+/// Defines different types of sources causing window insets.
+///
+/// See https://developer.android.com/reference/androidx/core/view/WindowInsetsCompat.Type
+enum WindowInsetsType {
+  /// All system bars.
+  ///
+  /// Includes statusBars(), captionBar() as well as navigationBars(),
+  /// systemOverlays(), but not ime().
+  systemBars,
+
+  /// An inset type representing the area that used by DisplayCutout.
+  displayCutout,
+
+  /// An insets type representing the window of a caption bar.
+  captionBar,
+
+  /// An insets type representing the window of an InputMethod.
+  ime,
+
+  mandatorySystemGestures,
+
+  /// An insets type representing any system bars for navigation.
+  navigationBars,
+
+  /// An insets type representing any system bars for displaying status.
+  statusBars,
+
+  /// An insets type representing the system gesture insets.
+  ///
+  /// The system gesture insets represent the area of a window where system
+  /// gestures have priority and may consume some or all touch input, e.g. due
+  /// to the a system bar occupying it, or it being reserved for touch-only
+  /// gestures.
+  systemGestures,
+
+  tappableElement,
+}
+
 /// Encompasses parameters to the `WebViewClient.shouldInterceptRequest` method.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebResourceRequest.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebResourceRequest',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebResourceRequest'))
 abstract class WebResourceRequest {
   /// The URL for which the resource request was made.
   late String url;
@@ -96,7 +190,7 @@ abstract class WebResourceRequest {
   late bool isForMainFrame;
 
   /// Whether the request was a result of a server-side redirect.
-  late bool? isRedirect;
+  late bool isRedirect;
 
   /// Whether a gesture (such as a click) was associated with the request.
   late bool hasGesture;
@@ -111,11 +205,7 @@ abstract class WebResourceRequest {
 /// Encapsulates a resource response.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebResourceResponse.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebResourceResponse',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebResourceResponse'))
 abstract class WebResourceResponse {
   /// The resource response's status code.
   late int statusCode;
@@ -125,12 +215,7 @@ abstract class WebResourceResponse {
 /// resources.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebResourceError.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebResourceError',
-    minAndroidApi: 23,
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebResourceError'))
 abstract class WebResourceError {
   /// The error code of the error.
   late int errorCode;
@@ -144,9 +229,7 @@ abstract class WebResourceError {
 ///
 /// See https://developer.android.com/reference/androidx/webkit/WebResourceErrorCompat.
 @ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'androidx.webkit.WebResourceErrorCompat',
-  ),
+  kotlinOptions: KotlinProxyApiOptions(fullClassName: 'androidx.webkit.WebResourceErrorCompat'),
 )
 abstract class WebResourceErrorCompat {
   /// The error code of the error.
@@ -168,11 +251,7 @@ abstract class WebViewPoint {
 /// Represents a JavaScript console message from WebCore.
 ///
 /// See https://developer.android.com/reference/android/webkit/ConsoleMessage
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.ConsoleMessage',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.ConsoleMessage'))
 abstract class ConsoleMessage {
   late int lineNumber;
   late String message;
@@ -183,11 +262,7 @@ abstract class ConsoleMessage {
 /// Manages the cookies used by an application's `WebView` instances.
 ///
 /// See https://developer.android.com/reference/android/webkit/CookieManager.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.CookieManager',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.CookieManager'))
 abstract class CookieManager {
   @static
   late CookieManager instance;
@@ -201,27 +276,27 @@ abstract class CookieManager {
 
   /// Sets whether the `WebView` should allow third party cookies to be set.
   void setAcceptThirdPartyCookies(WebView webView, bool accept);
+
+  /// Gets all the cookies for the given URL.
+  ///
+  /// This may return multiple key-value pairs if multiple cookies are associated with this URL,
+  /// in which case each cookie will be delimited by "; " characters (semicolon followed by a space).
+  /// Each key-value pair will be of the form "key=value".
+  ///
+  /// Note: Any cookies set with the "Partitioned" attribute will only be returned for the top-level partition of url.
+  String? getCookies(String url);
 }
 
 /// A View that displays web pages.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebView.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebView',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebView'))
 abstract class WebView extends View {
   WebView();
 
   /// This is called in response to an internal scroll in this view (i.e., the
   /// view scrolled its own contents).
-  late void Function(
-    int left,
-    int top,
-    int oldLeft,
-    int oldTop,
-  )? onScrollChanged;
+  late void Function(int left, int top, int oldLeft, int oldTop)? onScrollChanged;
 
   /// The WebSettings object used to control the settings for this WebView.
   @attached
@@ -307,11 +382,7 @@ abstract class WebView extends View {
 /// Manages settings state for a `WebView`.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebSettings.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebSettings',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebSettings'))
 abstract class WebSettings {
   /// Sets whether the DOM storage API is enabled.
   void setDomStorageEnabled(bool flag);
@@ -365,6 +436,9 @@ abstract class WebSettings {
 
   /// Gets the WebView's user-agent string.
   String getUserAgentString();
+
+  /// Configures the WebView's behavior when handling mixed content.
+  void setMixedContentMode(MixedContentMode mode);
 }
 
 /// A JavaScript interface for exposing Javascript callbacks to Dart.
@@ -385,11 +459,7 @@ abstract class JavaScriptChannel {
 /// Receives various notifications and requests from a `WebView`.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebViewClient.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebViewClient',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebViewClient'))
 abstract class WebViewClient {
   WebViewClient();
 
@@ -401,60 +471,59 @@ abstract class WebViewClient {
 
   /// Notify the host application that an HTTP error has been received from the
   /// server while loading a resource.
-  late void Function(
-    WebView webView,
-    WebResourceRequest request,
-    WebResourceResponse response,
-  )? onReceivedHttpError;
+  late void Function(WebView webView, WebResourceRequest request, WebResourceResponse response)?
+  onReceivedHttpError;
 
   /// Report web resource loading error to the host application.
-  late void Function(
-    WebView webView,
-    WebResourceRequest request,
-    WebResourceError error,
-  )? onReceivedRequestError;
+  late void Function(WebView webView, WebResourceRequest request, WebResourceError error)?
+  onReceivedRequestError;
 
   /// Report web resource loading error to the host application.
-  late void Function(
-    WebView webView,
-    WebResourceRequest request,
-    WebResourceErrorCompat error,
-  )? onReceivedRequestErrorCompat;
-
-  /// Report an error to the host application.
-  late void Function(
-    WebView webView,
-    int errorCode,
-    String description,
-    String failingUrl,
-  )? onReceivedError;
+  late void Function(WebView webView, WebResourceRequest request, WebResourceErrorCompat error)?
+  onReceivedRequestErrorCompat;
 
   /// Give the host application a chance to take control when a URL is about to
   /// be loaded in the current WebView.
-  late void Function(
-    WebView webView,
-    WebResourceRequest request,
-  )? requestLoading;
+  late void Function(WebView webView, WebResourceRequest request)? requestLoading;
 
   /// Give the host application a chance to take control when a URL is about to
   /// be loaded in the current WebView.
   late void Function(WebView webView, String url)? urlLoading;
 
   /// Notify the host application to update its visited links database.
-  late void Function(
-    WebView webView,
-    String url,
-    bool isReload,
-  )? doUpdateVisitedHistory;
+  late void Function(WebView webView, String url, bool isReload)? doUpdateVisitedHistory;
 
   /// Notifies the host application that the WebView received an HTTP
   /// authentication request.
-  late void Function(
-    WebView webView,
-    HttpAuthHandler handler,
-    String host,
-    String realm,
-  )? onReceivedHttpAuthRequest;
+  late void Function(WebView webView, HttpAuthHandler handler, String host, String realm)?
+  onReceivedHttpAuthRequest;
+
+  /// Ask the host application if the browser should resend data as the
+  /// requested page was a result of a POST.
+  void Function(WebView view, AndroidMessage dontResend, AndroidMessage resend)? onFormResubmission;
+
+  /// Notify the host application that the WebView will load the resource
+  /// specified by the given url.
+  void Function(WebView view, String url)? onLoadResource;
+
+  /// Notify the host application that WebView content left over from previous
+  /// page navigations will no longer be drawn.
+  void Function(WebView view, String url)? onPageCommitVisible;
+
+  /// Notify the host application to handle a SSL client certificate request.
+  void Function(WebView view, ClientCertRequest request)? onReceivedClientCertRequest;
+
+  /// Notify the host application that a request to automatically log in the
+  /// user has been processed.
+  void Function(WebView view, String realm, String? account, String args)? onReceivedLoginRequest;
+
+  /// Notifies the host application that an SSL error occurred while loading a
+  /// resource.
+  void Function(WebView view, SslErrorHandler handler, SslError error)? onReceivedSslError;
+
+  /// Notify the host application that the scale applied to the WebView has
+  /// changed.
+  void Function(WebView view, double oldScale, double newScale)? onScaleChanged;
 
   /// Sets the required synchronous return value for the Java method,
   /// `WebViewClient.shouldOverrideUrlLoading(...)`.
@@ -474,11 +543,7 @@ abstract class WebViewClient {
 /// Handles notifications that a file should be downloaded.
 ///
 /// See https://developer.android.com/reference/android/webkit/DownloadListener.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.DownloadListener',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.DownloadListener'))
 abstract class DownloadListener {
   DownloadListener();
 
@@ -489,7 +554,8 @@ abstract class DownloadListener {
     String contentDisposition,
     String mimetype,
     int contentLength,
-  ) onDownloadStart;
+  )
+  onDownloadStart;
 }
 
 /// Handles notification of JavaScript dialogs, favicons, titles, and the
@@ -498,8 +564,7 @@ abstract class DownloadListener {
 /// See https://developer.android.com/reference/android/webkit/WebChromeClient.
 @ProxyApi(
   kotlinOptions: KotlinProxyApiOptions(
-    fullClassName:
-        'io.flutter.plugins.webviewflutter.WebChromeClientProxyApi.WebChromeClientImpl',
+    fullClassName: 'io.flutter.plugins.webviewflutter.WebChromeClientProxyApi.WebChromeClientImpl',
   ),
 )
 abstract class WebChromeClient {
@@ -510,10 +575,7 @@ abstract class WebChromeClient {
 
   /// Tell the client to show a file chooser.
   @async
-  late List<String> Function(
-    WebView webView,
-    FileChooserParams params,
-  )? onShowFileChooser;
+  late List<String> Function(WebView webView, FileChooserParams params) onShowFileChooser;
 
   /// Notify the host application that web content is requesting permission to
   /// access the specified resources and the permission currently isn't granted
@@ -521,10 +583,7 @@ abstract class WebChromeClient {
   late void Function(PermissionRequest request)? onPermissionRequest;
 
   /// Callback to Dart function `WebChromeClient.onShowCustomView`.
-  late void Function(
-    View view,
-    CustomViewCallback callback,
-  )? onShowCustomView;
+  late void Function(View view, CustomViewCallback callback)? onShowCustomView;
 
   /// Notify the host application that the current page has entered full screen
   /// mode.
@@ -533,10 +592,8 @@ abstract class WebChromeClient {
   /// Notify the host application that web content from the specified origin is
   /// attempting to use the Geolocation API, but no permission state is
   /// currently set for that origin.
-  late void Function(
-    String origin,
-    GeolocationPermissionsCallback callback,
-  )? onGeolocationPermissionsShowPrompt;
+  late void Function(String origin, GeolocationPermissionsCallback callback)?
+  onGeolocationPermissionsShowPrompt;
 
   /// Notify the host application that a request for Geolocation permissions,
   /// made with a previous call to `onGeolocationPermissionsShowPrompt` has been
@@ -554,17 +611,13 @@ abstract class WebChromeClient {
   /// Notify the host application that the web page wants to display a
   /// JavaScript `confirm()` dialog.
   @async
-  late bool Function(WebView webView, String url, String message)? onJsConfirm;
+  late bool Function(WebView webView, String url, String message) onJsConfirm;
 
   /// Notify the host application that the web page wants to display a
   /// JavaScript `prompt()` dialog.
   @async
-  late String? Function(
-    WebView webView,
-    String url,
-    String message,
-    String defaultValue,
-  )? onJsPrompt;
+  late String? Function(WebView webView, String url, String message, String defaultValue)?
+  onJsPrompt;
 
   /// Sets the required synchronous return value for the Java method,
   /// `WebChromeClient.onShowFileChooser(...)`.
@@ -676,11 +729,7 @@ abstract class FlutterAssetManager {
 /// WebView.
 ///
 /// See https://developer.android.com/reference/android/webkit/WebStorage.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.WebStorage',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.WebStorage'))
 abstract class WebStorage {
   @static
   late WebStorage instance;
@@ -715,11 +764,7 @@ abstract class FileChooserParams {
 /// requests access to protected resources.
 ///
 /// See https://developer.android.com/reference/android/webkit/PermissionRequest.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.PermissionRequest',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.PermissionRequest'))
 abstract class PermissionRequest {
   late List<String> resources;
 
@@ -749,11 +794,7 @@ abstract class CustomViewCallback {
 /// components.
 ///
 /// See https://developer.android.com/reference/android/view/View.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.view.View',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.view.View'))
 abstract class View {
   /// Set the scrolled position of your view.
   void scrollTo(int x, int y);
@@ -763,6 +804,27 @@ abstract class View {
 
   /// Return the scrolled position of this view.
   WebViewPoint getScrollPosition();
+
+  /// Define whether the vertical scrollbar should be drawn or not.
+  ///
+  /// The scrollbar is not drawn by default.
+  void setVerticalScrollBarEnabled(bool enabled);
+
+  /// Define whether the horizontal scrollbar should be drawn or not.
+  ///
+  /// The scrollbar is not drawn by default.
+  void setHorizontalScrollBarEnabled(bool enabled);
+
+  /// Set the over-scroll mode for this view.
+  void setOverScrollMode(OverScrollMode mode);
+
+  /// Sets the listener to the native method
+  /// `ViewCompat.setOnApplyWindowInsetsListener` to mark the passed insets to
+  /// zero.
+  ///
+  /// This is a convenience method because `View.OnApplyWindowInsetsListener`
+  /// requires implementing a callback that requires a synchronous return value.
+  void setInsetListenerToSetInsetsToZero(List<WindowInsetsType> types);
 }
 
 /// A callback interface used by the host application to set the Geolocation
@@ -782,11 +844,7 @@ abstract class GeolocationPermissionsCallback {
 /// Represents a request for HTTP authentication.
 ///
 /// See https://developer.android.com/reference/android/webkit/HttpAuthHandler.
-@ProxyApi(
-  kotlinOptions: KotlinProxyApiOptions(
-    fullClassName: 'android.webkit.HttpAuthHandler',
-  ),
-)
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.HttpAuthHandler'))
 abstract class HttpAuthHandler {
   /// Gets whether the credentials stored for the current host (i.e. the host
   /// for which `WebViewClient.onReceivedHttpAuthRequest` was called) are
@@ -799,4 +857,163 @@ abstract class HttpAuthHandler {
   /// Instructs the WebView to proceed with the authentication with the given
   /// credentials.
   void proceed(String username, String password);
+}
+
+/// Defines a message containing a description and arbitrary data object that
+/// can be sent to a `Handler`.
+///
+/// See https://developer.android.com/reference/android/os/Message.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.os.Message'))
+abstract class AndroidMessage {
+  /// Sends this message to the Android native `Handler` specified by
+  /// getTarget().
+  ///
+  /// Throws a null pointer exception if this field has not been set.
+  void sendToTarget();
+}
+
+/// Defines a message containing a description and arbitrary data object that
+/// can be sent to a `Handler`.
+///
+/// See https://developer.android.com/reference/android/webkit/ClientCertRequest.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.ClientCertRequest'))
+abstract class ClientCertRequest {
+  /// Cancel this request.
+  void cancel();
+
+  /// Ignore the request for now.
+  void ignore();
+
+  /// Proceed with the specified private key and client certificate chain.
+  void proceed(PrivateKey privateKey, List<X509Certificate> chain);
+}
+
+/// A private key.
+///
+/// The purpose of this interface is to group (and provide type safety for) all
+/// private key interfaces.
+///
+/// See https://developer.android.com/reference/java/security/PrivateKey.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'java.security.PrivateKey'))
+abstract class PrivateKey {}
+
+/// Abstract class for X.509 certificates.
+///
+/// This provides a standard way to access all the attributes of an X.509
+/// certificate.
+///
+/// See https://developer.android.com/reference/java/security/cert/X509Certificate.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'java.security.cert.X509Certificate'))
+abstract class X509Certificate extends Certificate {}
+
+/// Represents a request for handling an SSL error.
+///
+/// See https://developer.android.com/reference/android/webkit/SslErrorHandler.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.webkit.SslErrorHandler'))
+abstract class SslErrorHandler {
+  /// Instructs the WebView that encountered the SSL certificate error to
+  /// terminate communication with the server.
+  void cancel();
+
+  /// Instructs the WebView that encountered the SSL certificate error to ignore
+  /// the error and continue communicating with the server.
+  void proceed();
+}
+
+/// This class represents a set of one or more SSL errors and the associated SSL
+/// certificate.
+///
+/// See https://developer.android.com/reference/android/net/http/SslError.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.net.http.SslError'))
+abstract class SslError {
+  /// Gets the SSL certificate associated with this object.
+  late SslCertificate certificate;
+
+  /// Gets the URL associated with this object.
+  late String url;
+
+  /// Gets the most severe SSL error in this object's set of errors.
+  SslErrorType getPrimaryError();
+
+  /// Determines whether this object includes the supplied error.
+  bool hasError(SslErrorType error);
+}
+
+/// A distinguished name helper class.
+///
+/// A 3-tuple of:
+/// the most specific common name (CN)
+/// the most specific organization (O)
+/// the most specific organizational unit (OU)
+@ProxyApi(
+  kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.net.http.SslCertificate.DName'),
+)
+abstract class SslCertificateDName {
+  /// The most specific Common-name (CN) component of this name.
+  String getCName();
+
+  /// The distinguished name (normally includes CN, O, and OU names).
+  String getDName();
+
+  /// The most specific Organization (O) component of this name.
+  String getOName();
+
+  /// The most specific Organizational Unit (OU) component of this name.
+  String getUName();
+}
+
+/// SSL certificate info (certificate details) class.
+///
+/// See https://developer.android.com/reference/android/net/http/SslCertificate.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'android.net.http.SslCertificate'))
+abstract class SslCertificate {
+  /// Issued-by distinguished name or null if none has been set.
+  SslCertificateDName? getIssuedBy();
+
+  /// Issued-to distinguished name or null if none has been set.
+  SslCertificateDName? getIssuedTo();
+
+  /// Not-after date from the certificate validity period or null if none has been
+  /// set.
+  int? getValidNotAfterMsSinceEpoch();
+
+  /// Not-before date from the certificate validity period or null if none has
+  /// been set.
+  int? getValidNotBeforeMsSinceEpoch();
+
+  /// The X509Certificate used to create this SslCertificate or null if no
+  /// certificate was provided.
+  ///
+  /// Always returns null on Android versions below Q.
+  X509Certificate? getX509Certificate();
+}
+
+/// Abstract class for managing a variety of identity certificates.
+///
+/// See https://developer.android.com/reference/java/security/cert/Certificate.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'java.security.cert.Certificate'))
+abstract class Certificate {
+  /// The encoded form of this certificate.
+  Uint8List getEncoded();
+}
+
+/// Compatibility version of `WebSettings`.
+///
+/// See https://developer.android.com/reference/kotlin/androidx/webkit/WebSettingsCompat.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'androidx.webkit.WebSettingsCompat'))
+abstract class WebSettingsCompat {
+  @static
+  void setPaymentRequestEnabled(WebSettings webSettings, bool enabled);
+
+  @static
+  void setWebAuthenticationSupport(WebSettings webSettings, int support);
+}
+
+/// Utility class for checking which WebView Support Library features are supported on the device.
+///
+/// See https://developer.android.com/reference/kotlin/androidx/webkit/WebViewFeature.
+@ProxyApi(kotlinOptions: KotlinProxyApiOptions(fullClassName: 'androidx.webkit.WebViewFeature'))
+abstract class WebViewFeature {
+  @static
+  bool isFeatureSupported(String feature);
 }

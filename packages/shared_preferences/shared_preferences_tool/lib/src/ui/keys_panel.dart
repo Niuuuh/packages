@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -56,14 +56,9 @@ class _KeysPanelState extends State<KeysPanel> {
             tall: true,
             title: Row(
               children: <Widget>[
-                Text(
-                  'Stored Keys',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
+                Text('Stored Keys', style: Theme.of(context).textTheme.titleSmall),
                 if (searching) ...<Widget>[
-                  const SizedBox(
-                    width: denseSpacing,
-                  ),
+                  const SizedBox(width: denseSpacing),
                   Expanded(
                     child: _SearchField(
                       searchFocusNode: searchFocusNode,
@@ -78,9 +73,7 @@ class _KeysPanelState extends State<KeysPanel> {
                     onPressed: _startSearching,
                   ),
                 ],
-                const SizedBox(
-                  width: denseRowSpacing,
-                ),
+                const SizedBox(width: denseRowSpacing),
                 _ToolbarAction(
                   tooltipMessage: 'Refresh',
                   icon: Icons.refresh,
@@ -93,9 +86,7 @@ class _KeysPanelState extends State<KeysPanel> {
             ),
           ),
           const ApiSwitch(),
-          const Expanded(
-            child: _StateMapper(),
-          ),
+          const Expanded(child: _StateMapper()),
         ],
       ),
     );
@@ -104,11 +95,7 @@ class _KeysPanelState extends State<KeysPanel> {
 
 // TODO(adsonpleal): replace this with `ToolbarAction` once it's available in `devtools_app_shared`, https://github.com/flutter/devtools/issues/7793.
 class _ToolbarAction extends StatelessWidget {
-  const _ToolbarAction({
-    required this.tooltipMessage,
-    required this.icon,
-    required this.onPressed,
-  });
+  const _ToolbarAction({required this.tooltipMessage, required this.icon, required this.onPressed});
 
   final String tooltipMessage;
   final IconData icon;
@@ -124,21 +111,14 @@ class _ToolbarAction extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         onPressed: onPressed,
-        child: Icon(
-          icon,
-          size: actionsIconSize,
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
+        child: Icon(icon, size: actionsIconSize, color: Theme.of(context).colorScheme.onSurface),
       ),
     );
   }
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.searchFocusNode,
-    required this.stopSearching,
-  });
+  const _SearchField({required this.searchFocusNode, required this.stopSearching});
 
   final FocusNode searchFocusNode;
   final VoidCallback stopSearching;
@@ -155,9 +135,7 @@ class _SearchField extends StatelessWidget {
       child: TextField(
         autofocus: true,
         decoration: InputDecoration(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: densePadding,
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: densePadding),
           hintText: 'Search',
           border: const OutlineInputBorder(),
           suffix: _ToolbarAction(
@@ -180,24 +158,18 @@ class _StateMapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (SharedPreferencesStateProvider.keysListStateOf(context)) {
-      final AsyncStateData<List<String>> value => _KeysList(
-          keys: value.data,
-        ),
+      final AsyncStateData<List<String>> value => _KeysList(keys: value.data),
       final AsyncStateError<List<String>> value => ErrorPanel(
-          error: value.error,
-          stackTrace: value.stackTrace,
-        ),
-      AsyncStateLoading<List<String>>() => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        error: value.error,
+        stackTrace: value.stackTrace,
+      ),
+      AsyncStateLoading<List<String>>() => const Center(child: CircularProgressIndicator()),
     };
   }
 }
 
 class _KeysList extends StatefulWidget {
-  const _KeysList({
-    required this.keys,
-  });
+  const _KeysList({required this.keys});
 
   final List<String> keys;
 
@@ -220,32 +192,25 @@ class _KeysListState extends State<_KeysList> {
       controller: scrollController,
       child: ListView(
         controller: scrollController,
-        children: <Widget>[
-          for (final String keyName in widget.keys)
-            _KeyItem(
-              keyName: keyName,
-            ),
-        ],
+        children: <Widget>[for (final String keyName in widget.keys) _KeyItem(keyName: keyName)],
       ),
     );
   }
 }
 
 class _KeyItem extends StatelessWidget {
-  const _KeyItem({
-    required this.keyName,
-  });
+  const _KeyItem({required this.keyName});
 
   final String keyName;
 
   @override
   Widget build(BuildContext context) {
-    final SelectedSharedPreferencesKey? selectedKey =
-        SharedPreferencesStateProvider.selectedKeyOf(context);
-    final bool isSelected = selectedKey?.key == keyName;
+    final SelectedSharedPreferencesKey? selectedKey = SharedPreferencesStateProvider.selectedKeyOf(
+      context,
+    );
+    final isSelected = selectedKey?.key == keyName;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final Color? backgroundColor =
-        isSelected ? colorScheme.selectedRowBackgroundColor : null;
+    final Color? backgroundColor = isSelected ? colorScheme.selectedRowBackgroundColor : null;
 
     return InkWell(
       onTap: () {
@@ -259,10 +224,7 @@ class _KeyItem extends StatelessWidget {
           top: densePadding,
           bottom: densePadding,
         ),
-        child: Text(
-          keyName,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
+        child: Text(keyName, style: Theme.of(context).textTheme.titleSmall),
       ),
     );
   }

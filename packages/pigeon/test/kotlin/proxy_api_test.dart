@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -11,22 +11,17 @@ const String DEFAULT_PACKAGE_NAME = 'test_package';
 void main() {
   group('ProxyApi', () {
     test('one api', () {
-      final Root root = Root(
+      final root = Root(
         apis: <Api>[
           AstProxyApi(
             name: 'Api',
-            kotlinOptions: const KotlinProxyApiOptions(
-              fullClassName: 'my.library.Api',
-            ),
+            kotlinOptions: const KotlinProxyApiOptions(fullClassName: 'my.library.Api'),
             constructors: <Constructor>[
               Constructor(
                 name: 'name',
                 parameters: <Parameter>[
                   Parameter(
-                    type: const TypeDeclaration(
-                      baseName: 'Input',
-                      isNullable: false,
-                    ),
+                    type: const TypeDeclaration(baseName: 'Input', isNullable: false),
                     name: 'input',
                   ),
                 ],
@@ -35,11 +30,8 @@ void main() {
             fields: <ApiField>[
               ApiField(
                 name: 'someField',
-                type: const TypeDeclaration(
-                  baseName: 'int',
-                  isNullable: false,
-                ),
-              )
+                type: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
             ],
             methods: <Method>[
               Method(
@@ -47,17 +39,11 @@ void main() {
                 location: ApiLocation.host,
                 parameters: <Parameter>[
                   Parameter(
-                    type: const TypeDeclaration(
-                      baseName: 'Input',
-                      isNullable: false,
-                    ),
+                    type: const TypeDeclaration(baseName: 'Input', isNullable: false),
                     name: 'input',
-                  )
+                  ),
                 ],
-                returnType: const TypeDeclaration(
-                  baseName: 'String',
-                  isNullable: false,
-                ),
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
               ),
               Method(
                 name: 'doSomethingElse',
@@ -65,34 +51,27 @@ void main() {
                 isRequired: false,
                 parameters: <Parameter>[
                   Parameter(
-                    type: const TypeDeclaration(
-                      baseName: 'Input',
-                      isNullable: false,
-                    ),
+                    type: const TypeDeclaration(baseName: 'Input', isNullable: false),
                     name: 'input',
                   ),
                 ],
-                returnType: const TypeDeclaration(
-                  baseName: 'String',
-                  isNullable: false,
-                ),
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
               ),
             ],
-          )
+          ),
         ],
         classes: <Class>[],
         enums: <Enum>[],
       );
-      final StringBuffer sink = StringBuffer();
-      const KotlinGenerator generator = KotlinGenerator();
+      final sink = StringBuffer();
+      const generator = KotlinGenerator();
       generator.generate(
-        const InternalKotlinOptions(
-            fileSpecificClassNameComponent: 'MyFile', kotlinOut: ''),
+        const InternalKotlinOptions(fileSpecificClassNameComponent: 'MyFile', kotlinOut: ''),
         root,
         sink,
         dartPackageName: DEFAULT_PACKAGE_NAME,
       );
-      final String code = sink.toString();
+      final code = sink.toString();
       final String collapsedCode = _collapseNewlineAndIndentation(code);
 
       // Instance Manager
@@ -109,9 +88,11 @@ void main() {
 
       // Codec
       expect(
-          code,
-          contains(
-              'private class MyFilePigeonProxyApiBaseCodec(val registrar: MyFilePigeonProxyApiRegistrar) : MyFilePigeonCodec()'));
+        code,
+        contains(
+          'private class MyFilePigeonProxyApiBaseCodec(val registrar: MyFilePigeonProxyApiRegistrar) : MyFilePigeonCodec()',
+        ),
+      );
 
       // Proxy API class
       expect(
@@ -122,12 +103,7 @@ void main() {
       );
 
       // Constructors
-      expect(
-        collapsedCode,
-        contains(
-          r'abstract fun name(someField: Long, input: Input)',
-        ),
-      );
+      expect(collapsedCode, contains(r'abstract fun name(someField: Long, input: Input)'));
       expect(
         collapsedCode,
         contains(
@@ -136,25 +112,15 @@ void main() {
       );
 
       // Field
-      expect(
-        code,
-        contains(
-          'abstract fun someField(pigeon_instance: my.library.Api): Long',
-        ),
-      );
+      expect(code, contains('abstract fun someField(pigeon_instance: my.library.Api): Long'));
 
       // Dart -> Host method
-      expect(
-        collapsedCode,
-        contains('api.doSomething(pigeon_instanceArg, inputArg)'),
-      );
+      expect(collapsedCode, contains('api.doSomething(pigeon_instanceArg, inputArg)'));
 
       // Host -> Dart method
       expect(
         code,
-        contains(
-          r'fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiApi?)',
-        ),
+        contains(r'fun setUpMessageHandlers(binaryMessenger: BinaryMessenger, api: PigeonApiApi?)'),
       );
       expect(
         code,
@@ -166,121 +132,118 @@ void main() {
 
     group('inheritance', () {
       test('extends', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
-            name: 'Api',
-            constructors: <Constructor>[],
-            fields: <ApiField>[],
-            methods: <Method>[],
-            superClass: TypeDeclaration(
-              baseName: api2.name,
-              isNullable: false,
-              associatedProxyApi: api2,
-            ),
-          ),
-          api2,
-        ], classes: <Class>[], enums: <Enum>[]);
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
-        generator.generate(
-          const InternalKotlinOptions(kotlinOut: ''),
-          root,
-          sink,
-          dartPackageName: DEFAULT_PACKAGE_NAME,
-        );
-        final String code = sink.toString();
-        final String collapsedCode = _collapseNewlineAndIndentation(code);
-        expect(
-          collapsedCode,
-          contains('fun pigeon_getPigeonApiApi2(): PigeonApiApi2'),
-        );
-      });
-
-      test('implements', () {
-        final AstProxyApi api2 = AstProxyApi(
-          name: 'Api2',
-          constructors: <Constructor>[],
-          fields: <ApiField>[],
-          methods: <Method>[],
-        );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
-            name: 'Api',
-            constructors: <Constructor>[],
-            fields: <ApiField>[],
-            methods: <Method>[],
-            interfaces: <TypeDeclaration>{
-              TypeDeclaration(
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+              superClass: TypeDeclaration(
                 baseName: api2.name,
                 isNullable: false,
                 associatedProxyApi: api2,
-              )
-            },
-          ),
-          api2,
-        ], classes: <Class>[], enums: <Enum>[]);
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+              ),
+            ),
+            api2,
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
+        final String collapsedCode = _collapseNewlineAndIndentation(code);
+        expect(collapsedCode, contains('fun pigeon_getPigeonApiApi2(): PigeonApiApi2'));
+      });
+
+      test('implements', () {
+        final api2 = AstProxyApi(
+          name: 'Api2',
+          constructors: <Constructor>[],
+          fields: <ApiField>[],
+          methods: <Method>[],
+        );
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+              interfaces: <TypeDeclaration>{
+                TypeDeclaration(baseName: api2.name, isNullable: false, associatedProxyApi: api2),
+              },
+            ),
+            api2,
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
+        generator.generate(
+          const InternalKotlinOptions(kotlinOut: ''),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
         expect(code, contains('fun pigeon_getPigeonApiApi2(): PigeonApiApi2'));
       });
 
       test('implements 2 ProxyApis', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final AstProxyApi api3 = AstProxyApi(
+        final api3 = AstProxyApi(
           name: 'Api3',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
-            name: 'Api',
-            constructors: <Constructor>[],
-            fields: <ApiField>[],
-            methods: <Method>[],
-            interfaces: <TypeDeclaration>{
-              TypeDeclaration(
-                baseName: api2.name,
-                isNullable: false,
-                associatedProxyApi: api2,
-              ),
-              TypeDeclaration(
-                baseName: api3.name,
-                isNullable: false,
-                associatedProxyApi: api3,
-              ),
-            },
-          ),
-          api2,
-          api3,
-        ], classes: <Class>[], enums: <Enum>[]);
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+              interfaces: <TypeDeclaration>{
+                TypeDeclaration(baseName: api2.name, isNullable: false, associatedProxyApi: api2),
+                TypeDeclaration(baseName: api3.name, isNullable: false, associatedProxyApi: api3),
+              },
+            ),
+            api2,
+            api3,
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         expect(code, contains('fun pigeon_getPigeonApiApi2(): PigeonApiApi2'));
         expect(code, contains('fun pigeon_getPigeonApiApi3(): PigeonApiApi3'));
       });
@@ -288,27 +251,27 @@ void main() {
 
     group('Constructors', () {
       test('empty name and no params constructor', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
-            AstProxyApi(name: 'Api', constructors: <Constructor>[
-              Constructor(
-                name: '',
-                parameters: <Parameter>[],
-              )
-            ], fields: <ApiField>[], methods: <Method>[]),
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[Constructor(name: '', parameters: <Parameter>[])],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
           ],
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           code,
@@ -316,10 +279,7 @@ void main() {
             'abstract class PigeonApiApi(open val pigeonRegistrar: PigeonProxyApiRegistrar) ',
           ),
         );
-        expect(
-          collapsedCode,
-          contains('abstract fun pigeon_defaultConstructor(): Api'),
-        );
+        expect(collapsedCode, contains('abstract fun pigeon_defaultConstructor(): Api'));
         expect(
           collapsedCode,
           contains(
@@ -335,63 +295,56 @@ void main() {
       });
 
       test('multiple params constructor', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
-            AstProxyApi(name: 'Api', constructors: <Constructor>[
-              Constructor(
-                name: 'name',
-                parameters: <Parameter>[
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: false,
-                      baseName: 'int',
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[
+                Constructor(
+                  name: 'name',
+                  parameters: <Parameter>[
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: false, baseName: 'int'),
+                      name: 'validType',
                     ),
-                    name: 'validType',
-                  ),
-                  Parameter(
-                    type: TypeDeclaration(
-                      isNullable: false,
-                      baseName: 'AnEnum',
-                      associatedEnum: anEnum,
+                    Parameter(
+                      type: TypeDeclaration(
+                        isNullable: false,
+                        baseName: 'AnEnum',
+                        associatedEnum: anEnum,
+                      ),
+                      name: 'enumType',
                     ),
-                    name: 'enumType',
-                  ),
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: false,
-                      baseName: 'Api2',
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
+                      name: 'proxyApiType',
                     ),
-                    name: 'proxyApiType',
-                  ),
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: true,
-                      baseName: 'int',
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: true, baseName: 'int'),
+                      name: 'nullableValidType',
                     ),
-                    name: 'nullableValidType',
-                  ),
-                  Parameter(
-                    type: TypeDeclaration(
-                      isNullable: true,
-                      baseName: 'AnEnum',
-                      associatedEnum: anEnum,
+                    Parameter(
+                      type: TypeDeclaration(
+                        isNullable: true,
+                        baseName: 'AnEnum',
+                        associatedEnum: anEnum,
+                      ),
+                      name: 'nullableEnumType',
                     ),
-                    name: 'nullableEnumType',
-                  ),
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: true,
-                      baseName: 'Api2',
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
+                      name: 'nullableProxyApiType',
                     ),
-                    name: 'nullableProxyApiType',
-                  ),
-                ],
-              )
-            ], fields: <ApiField>[], methods: <Method>[]),
+                  ],
+                ),
+              ],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
             AstProxyApi(
               name: 'Api2',
               constructors: <Constructor>[],
@@ -402,15 +355,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[anEnum],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           code,
@@ -437,7 +390,7 @@ void main() {
       });
 
       test('host platform constructor callback method', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -456,16 +409,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
-          const InternalKotlinOptions(
-              errorClassName: 'TestError', kotlinOut: ''),
+          const InternalKotlinOptions(errorClassName: 'TestError', kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
 
         expect(
@@ -476,10 +428,8 @@ void main() {
         );
       });
 
-      test(
-          'host platform constructor calls new instance error for required callbacks',
-          () {
-        final Root root = Root(
+      test('host platform constructor calls new instance error for required callbacks', () {
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -498,49 +448,35 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
-          const InternalKotlinOptions(
-              errorClassName: 'TestError', kotlinOut: ''),
+          const InternalKotlinOptions(errorClassName: 'TestError', kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
 
-        expect(
-          collapsedCode,
-          contains(
-            r'Result.failure( TestError("new-instance-error"',
-          ),
-        );
+        expect(collapsedCode, contains(r'Result.failure( TestError("new-instance-error"'));
       });
     });
 
     group('Fields', () {
       test('constructor with fields', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
-              constructors: <Constructor>[
-                Constructor(
-                  name: 'name',
-                  parameters: <Parameter>[],
-                )
-              ],
+              constructors: <Constructor>[Constructor(name: 'name', parameters: <Parameter>[])],
               fields: <ApiField>[
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: false,
-                    baseName: 'int',
-                  ),
+                  type: const TypeDeclaration(isNullable: false, baseName: 'int'),
                   name: 'validType',
                 ),
                 ApiField(
@@ -552,17 +488,11 @@ void main() {
                   name: 'enumType',
                 ),
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: false,
-                    baseName: 'Api2',
-                  ),
+                  type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
                   name: 'proxyApiType',
                 ),
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: true,
-                    baseName: 'int',
-                  ),
+                  type: const TypeDeclaration(isNullable: true, baseName: 'int'),
                   name: 'nullableValidType',
                 ),
                 ApiField(
@@ -574,10 +504,7 @@ void main() {
                   name: 'nullableEnumType',
                 ),
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: true,
-                    baseName: 'Api2',
-                  ),
+                  type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
                   name: 'nullableProxyApiType',
                 ),
               ],
@@ -593,15 +520,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[anEnum],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
@@ -627,46 +554,22 @@ void main() {
             'nullableEnumTypeArg, nullableProxyApiTypeArg))',
           ),
         );
-        expect(
-          code,
-          contains(r'abstract fun validType(pigeon_instance: Api): Long'),
-        );
-        expect(
-          code,
-          contains(r'abstract fun enumType(pigeon_instance: Api): AnEnum'),
-        );
-        expect(
-          code,
-          contains(r'abstract fun proxyApiType(pigeon_instance: Api): Api2'),
-        );
-        expect(
-          code,
-          contains(
-            r'abstract fun nullableValidType(pigeon_instance: Api): Long?',
-          ),
-        );
-        expect(
-          code,
-          contains(
-            r'abstract fun nullableEnumType(pigeon_instance: Api): AnEnum?',
-          ),
-        );
-        expect(
-          code,
-          contains(
-            r'abstract fun nullableProxyApiType(pigeon_instance: Api): Api2?',
-          ),
-        );
+        expect(code, contains(r'abstract fun validType(pigeon_instance: Api): Long'));
+        expect(code, contains(r'abstract fun enumType(pigeon_instance: Api): AnEnum'));
+        expect(code, contains(r'abstract fun proxyApiType(pigeon_instance: Api): Api2'));
+        expect(code, contains(r'abstract fun nullableValidType(pigeon_instance: Api): Long?'));
+        expect(code, contains(r'abstract fun nullableEnumType(pigeon_instance: Api): AnEnum?'));
+        expect(code, contains(r'abstract fun nullableProxyApiType(pigeon_instance: Api): Api2?'));
       });
 
       test('attached field', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -689,19 +592,16 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
-        expect(
-          code,
-          contains(r'abstract fun aField(pigeon_instance: Api): Api2'),
-        );
+        final code = sink.toString();
+        expect(code, contains(r'abstract fun aField(pigeon_instance: Api): Api2'));
         expect(
           code,
           contains(
@@ -711,13 +611,13 @@ void main() {
       });
 
       test('static attached field', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -741,19 +641,16 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
-        expect(
-          code,
-          contains(r'abstract fun aField(): Api2'),
-        );
+        final code = sink.toString();
+        expect(code, contains(r'abstract fun aField(): Api2'));
         expect(
           code,
           contains(
@@ -765,11 +662,11 @@ void main() {
 
     group('Host methods', () {
       test('multiple params method', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -781,10 +678,7 @@ void main() {
                   location: ApiLocation.host,
                   parameters: <Parameter>[
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'int'),
                       name: 'validType',
                     ),
                     Parameter(
@@ -796,17 +690,11 @@ void main() {
                       name: 'enumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
                       name: 'proxyApiType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'int'),
                       name: 'nullableValidType',
                     ),
                     Parameter(
@@ -818,10 +706,7 @@ void main() {
                       name: 'nullableEnumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
                       name: 'nullableProxyApiType',
                     ),
                   ],
@@ -839,15 +724,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[anEnum],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
@@ -868,7 +753,7 @@ void main() {
       });
 
       test('static method', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -888,15 +773,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(collapsedCode, contains('abstract fun doSomething()'));
         expect(collapsedCode, contains(r'api.doSomething()'));
@@ -905,12 +790,13 @@ void main() {
 
     group('Flutter methods', () {
       test('multiple params flutter method', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
               name: 'Api',
               constructors: <Constructor>[],
               fields: <ApiField>[],
@@ -920,10 +806,7 @@ void main() {
                   location: ApiLocation.flutter,
                   parameters: <Parameter>[
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'int'),
                       name: 'validType',
                     ),
                     Parameter(
@@ -935,17 +818,11 @@ void main() {
                       name: 'enumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
                       name: 'proxyApiType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'int'),
                       name: 'nullableValidType',
                     ),
                     Parameter(
@@ -957,28 +834,27 @@ void main() {
                       name: 'nullableEnumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
                       name: 'nullableProxyApiType',
                     ),
                   ],
                   returnType: const TypeDeclaration.voidDeclaration(),
-                )
-              ])
-        ], classes: <Class>[], enums: <Enum>[
-          anEnum
-        ]);
-        final StringBuffer sink = StringBuffer();
-        const KotlinGenerator generator = KotlinGenerator();
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[anEnum],
+        );
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
         generator.generate(
           const InternalKotlinOptions(kotlinOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
@@ -997,6 +873,71 @@ void main() {
             r'nullableProxyApiTypeArg))',
           ),
         );
+      });
+    });
+
+    group('InstanceManager', () {
+      test('InstanceManager passes runnable field and not a new runnable instance', () {
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
+        generator.generate(
+          const InternalKotlinOptions(kotlinOut: ''),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        final String collapsedCode = _collapseNewlineAndIndentation(code);
+
+        expect(code, contains('handler.removeCallbacks(releaseAllFinalizedInstancesRunnable)'));
+        expect(code, contains('handler.postDelayed(releaseAllFinalizedInstancesRunnable'));
+
+        expect(
+          collapsedCode,
+          contains(
+            'private val releaseAllFinalizedInstancesRunnable = Runnable { this.releaseAllFinalizedInstances() }',
+          ),
+        );
+        expect('this.releaseAllFinalizedInstances()'.allMatches(code).length, 1);
+      });
+
+      test('InstanceManager.getInstance specifies nonnull type', () {
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = KotlinGenerator();
+        generator.generate(
+          const InternalKotlinOptions(kotlinOut: ''),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
+        final String collapsedCode = _collapseNewlineAndIndentation(code);
+
+        expect(collapsedCode, contains('fun <T : Any> getInstance(identifier: Long): T?'));
       });
     });
   });
@@ -1019,7 +960,7 @@ void main() {
 /// void method( int param1, int param2, )
 /// ```
 String _collapseNewlineAndIndentation(String string) {
-  final StringBuffer result = StringBuffer();
+  final result = StringBuffer();
   for (final String line in string.split('\n')) {
     result.write('${line.trimLeft()} ');
   }

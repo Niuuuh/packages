@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -28,12 +28,11 @@ import 'pending_purchases_params_wrapper.dart';
 ///
 /// Wraps a
 /// [`PurchasesUpdatedListener`](https://developer.android.com/reference/com/android/billingclient/api/PurchasesUpdatedListener.html).
-typedef PurchasesUpdatedListener = void Function(
-    PurchasesResultWrapper purchasesResult);
+typedef PurchasesUpdatedListener = void Function(PurchasesResultWrapper purchasesResult);
 
 /// Wraps a [UserChoiceBillingListener](https://developer.android.com/reference/com/android/billingclient/api/UserChoiceBillingListener)
-typedef UserSelectedAlternativeBillingListener = void Function(
-    UserChoiceDetailsWrapper userChoiceDetailsWrapper);
+typedef UserSelectedAlternativeBillingListener =
+    void Function(UserChoiceDetailsWrapper userChoiceDetailsWrapper);
 
 /// This class can be used directly instead of [InAppPurchaseConnection] to call
 /// Play-specific billing APIs.
@@ -59,9 +58,11 @@ class BillingClient {
     PurchasesUpdatedListener onPurchasesUpdated,
     UserSelectedAlternativeBillingListener? alternativeBillingListener, {
     @visibleForTesting InAppPurchaseApi? api,
-  })  : _hostApi = api ?? InAppPurchaseApi(),
-        hostCallbackHandler = HostBillingClientCallbackHandler(
-            onPurchasesUpdated, alternativeBillingListener) {
+  }) : _hostApi = api ?? InAppPurchaseApi(),
+       hostCallbackHandler = HostBillingClientCallbackHandler(
+         onPurchasesUpdated,
+         alternativeBillingListener,
+       ) {
     InAppPurchaseCallbackApi.setUp(hostCallbackHandler);
   }
 
@@ -100,9 +101,8 @@ class BillingClient {
         hostCallbackHandler.disconnectCallbacks.length - 1,
         platformBillingChoiceMode(billingChoiceMode),
         switch (pendingPurchasesParams) {
-          final PendingPurchasesParamsWrapper params =>
-            pendingPurchasesParamsFromWrapper(params),
-          null => PlatformPendingPurchasesParams(enablePrepaidPlans: false)
+          final PendingPurchasesParamsWrapper params => pendingPurchasesParamsFromWrapper(params),
+          null => PlatformPendingPurchasesParams(enablePrepaidPlans: false),
         },
       ),
     );
@@ -133,10 +133,12 @@ class BillingClient {
     required List<ProductWrapper> productList,
   }) async {
     return productDetailsResponseWrapperFromPlatform(
-        await _hostApi.queryProductDetailsAsync(productList
-            .map((ProductWrapper product) =>
-                platformQueryProductFromWrapper(product))
-            .toList()));
+      await _hostApi.queryProductDetailsAsync(
+        productList
+            .map((ProductWrapper product) => platformQueryProductFromWrapper(product))
+            .toList(),
+      ),
+    );
   }
 
   /// Attempt to launch the Play Billing Flow for a given [productDetails].
@@ -178,28 +180,34 @@ class BillingClient {
   /// [purchaseToken] must not be `null` if [oldProduct] is not `null`.
   /// The [replacementMode](https://developer.android.com/reference/com/android/billingclient/api/BillingFlowParams.SubscriptionUpdateParams.Builder#setSubscriptionReplacementMode(int)) is the mode of replacement during subscription upgrade/downgrade.
   /// This value will only be effective if the `oldProduct` is also set.
-  Future<BillingResultWrapper> launchBillingFlow(
-      {required String product,
-      String? offerToken,
-      String? accountId,
-      String? obfuscatedProfileId,
-      String? oldProduct,
-      String? purchaseToken,
-      ReplacementMode? replacementMode}) async {
-    assert((oldProduct == null) == (purchaseToken == null),
-        'oldProduct and purchaseToken must both be set, or both be null.');
+  Future<BillingResultWrapper> launchBillingFlow({
+    required String product,
+    String? offerToken,
+    String? accountId,
+    String? obfuscatedProfileId,
+    String? oldProduct,
+    String? purchaseToken,
+    ReplacementMode? replacementMode,
+  }) async {
+    assert(
+      (oldProduct == null) == (purchaseToken == null),
+      'oldProduct and purchaseToken must both be set, or both be null.',
+    );
     return resultWrapperFromPlatform(
-        await _hostApi.launchBillingFlow(PlatformBillingFlowParams(
-      product: product,
-      replacementMode: replacementModeFromWrapper(
-        replacementMode ?? ReplacementMode.unknownReplacementMode,
+      await _hostApi.launchBillingFlow(
+        PlatformBillingFlowParams(
+          product: product,
+          replacementMode: replacementModeFromWrapper(
+            replacementMode ?? ReplacementMode.unknownReplacementMode,
+          ),
+          offerToken: offerToken,
+          accountId: accountId,
+          obfuscatedProfileId: obfuscatedProfileId,
+          oldProduct: oldProduct,
+          purchaseToken: purchaseToken,
+        ),
       ),
-      offerToken: offerToken,
-      accountId: accountId,
-      obfuscatedProfileId: obfuscatedProfileId,
-      oldProduct: oldProduct,
-      purchaseToken: purchaseToken,
-    )));
+    );
   }
 
   /// Fetches recent purchases for the given [ProductType].
@@ -229,29 +237,9 @@ class BillingClient {
     // broken by the original change to hard-code this on the Java side (instead
     // of making it a forwarding getter on the Dart side).
     return purchasesResultWrapperFromPlatform(
-        await _hostApi
-            .queryPurchasesAsync(platformProductTypeFromWrapper(productType)),
-        forceOkResponseCode: true);
-  }
-
-  /// Fetches purchase history for the given [ProductType].
-  ///
-  /// Unlike [queryPurchases], this makes a network request via Play and returns
-  /// the most recent purchase for each [ProductDetailsWrapper] of the given
-  /// [ProductType] even if the item is no longer owned.
-  ///
-  /// All purchase information should also be verified manually, with your
-  /// server if at all possible. See ["Verify a
-  /// purchase"](https://developer.android.com/google/play/billing/billing_library_overview#Verify).
-  ///
-  /// This wraps
-  /// [`BillingClient#queryPurchaseHistoryAsync(QueryPurchaseHistoryParams, PurchaseHistoryResponseListener)`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient#queryPurchaseHistoryAsync(com.android.billingclient.api.QueryPurchaseHistoryParams,%20com.android.billingclient.api.PurchaseHistoryResponseListener)).
-  @Deprecated('Use queryPurchases')
-  Future<PurchasesHistoryResult> queryPurchaseHistory(
-      ProductType productType) async {
-    return purchaseHistoryResultFromPlatform(
-        await _hostApi.queryPurchaseHistoryAsync(
-            platformProductTypeFromWrapper(productType)));
+      await _hostApi.queryPurchasesAsync(platformProductTypeFromWrapper(productType)),
+      forceOkResponseCode: true,
+    );
   }
 
   /// Consumes a given in-app product.
@@ -262,8 +250,7 @@ class BillingClient {
   /// This wraps
   /// [`BillingClient#consumeAsync(ConsumeParams, ConsumeResponseListener)`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient.html#consumeAsync(java.lang.String,%20com.android.billingclient.api.ConsumeResponseListener))
   Future<BillingResultWrapper> consumeAsync(String purchaseToken) async {
-    return resultWrapperFromPlatform(
-        await _hostApi.consumeAsync(purchaseToken));
+    return resultWrapperFromPlatform(await _hostApi.consumeAsync(purchaseToken));
   }
 
   /// Acknowledge an in-app purchase.
@@ -285,42 +272,45 @@ class BillingClient {
   /// This wraps
   /// [`BillingClient#acknowledgePurchase(AcknowledgePurchaseParams, AcknowledgePurchaseResponseListener)`](https://developer.android.com/reference/com/android/billingclient/api/BillingClient.html#acknowledgePurchase(com.android.billingclient.api.AcknowledgePurchaseParams,%20com.android.billingclient.api.AcknowledgePurchaseResponseListener))
   Future<BillingResultWrapper> acknowledgePurchase(String purchaseToken) async {
-    return resultWrapperFromPlatform(
-        await _hostApi.acknowledgePurchase(purchaseToken));
+    return resultWrapperFromPlatform(await _hostApi.acknowledgePurchase(purchaseToken));
   }
 
   /// Checks if the specified feature or capability is supported by the Play Store.
   /// Call this to check if a [BillingClientFeature] is supported by the device.
   Future<bool> isFeatureSupported(BillingClientFeature feature) async {
-    return _hostApi
-        .isFeatureSupported(billingClientFeatureFromWrapper(feature));
+    return _hostApi.isFeatureSupported(billingClientFeatureFromWrapper(feature));
   }
 
   /// Fetches billing config info into a [BillingConfigWrapper] object.
   Future<BillingConfigWrapper> getBillingConfig() async {
-    return billingConfigWrapperFromPlatform(
-        await _hostApi.getBillingConfigAsync());
+    return billingConfigWrapperFromPlatform(await _hostApi.getBillingConfigAsync());
   }
 
   /// Checks if "AlterntitiveBillingOnly" feature is available.
   Future<BillingResultWrapper> isAlternativeBillingOnlyAvailable() async {
-    return resultWrapperFromPlatform(
-        await _hostApi.isAlternativeBillingOnlyAvailableAsync());
+    return resultWrapperFromPlatform(await _hostApi.isAlternativeBillingOnlyAvailableAsync());
   }
 
   /// Shows the alternative billing only information dialog on top of the calling app.
-  Future<BillingResultWrapper>
-      showAlternativeBillingOnlyInformationDialog() async {
-    return resultWrapperFromPlatform(
-        await _hostApi.showAlternativeBillingOnlyInformationDialog());
+  Future<BillingResultWrapper> showAlternativeBillingOnlyInformationDialog() async {
+    return resultWrapperFromPlatform(await _hostApi.showAlternativeBillingOnlyInformationDialog());
   }
 
   /// The details used to report transactions made via alternative billing
   /// without user choice to use Google Play billing.
   Future<AlternativeBillingOnlyReportingDetailsWrapper>
-      createAlternativeBillingOnlyReportingDetails() async {
+  createAlternativeBillingOnlyReportingDetails() async {
     return alternativeBillingOnlyReportingDetailsWrapperFromPlatform(
-        await _hostApi.createAlternativeBillingOnlyReportingDetailsAsync());
+      await _hostApi.createAlternativeBillingOnlyReportingDetailsAsync(),
+    );
+  }
+
+  /// Overlays billing related messages on top of the calling app.
+  //
+  // For example, show a message to inform users that their subscription payment
+  // has been declined and provide options to take them to fix their payment method.
+  Future<InAppMessageResultWrapper> showInAppMessages() async {
+    return inAppMessageResultWrapperFromPlatform(await _hostApi.showInAppMessages());
   }
 }
 
@@ -334,8 +324,7 @@ class BillingClient {
 class HostBillingClientCallbackHandler implements InAppPurchaseCallbackApi {
   /// Creates a new handler with the given singleton handlers, and no
   /// per-connection handlers.
-  HostBillingClientCallbackHandler(
-      this.purchasesUpdatedCallback, this.alternativeBillingListener);
+  HostBillingClientCallbackHandler(this.purchasesUpdatedCallback, this.alternativeBillingListener);
 
   /// The handler for PurchasesUpdatedListener#onPurchasesUpdated.
   final PurchasesUpdatedListener purchasesUpdatedCallback;
@@ -344,8 +333,7 @@ class HostBillingClientCallbackHandler implements InAppPurchaseCallbackApi {
   UserSelectedAlternativeBillingListener? alternativeBillingListener;
 
   /// Handlers for onBillingServiceDisconnected, indexed by handle identifier.
-  final List<OnBillingServiceDisconnected> disconnectCallbacks =
-      <OnBillingServiceDisconnected>[];
+  final List<OnBillingServiceDisconnected> disconnectCallbacks = <OnBillingServiceDisconnected>[];
 
   @override
   void onBillingServiceDisconnected(int callbackHandle) {
@@ -392,10 +380,19 @@ enum BillingResponse {
   /// The user pressed back or canceled a dialog.
   userCanceled,
 
-  /// The network connection is down.
+  /// The service is currently unavailable.
+  ///
+  /// This is a transient state; the request can be retried later. Note that
+  /// Play no longer returns [BillingResponse.serviceTimeout], and timeouts are
+  /// reported here instead.
   serviceUnavailable,
 
-  /// The billing API version is not supported for the type requested.
+  /// A user billing error occurred during processing.
+  ///
+  /// As of Google Play Billing Library 9, this is also returned when the Play
+  /// Store app is blocked by the system (for example, in OEM-customized kids
+  /// mode), a case that previously surfaced as [BillingResponse.error]. Such
+  /// results carry a `Play Store is blocked` debug message.
   billingUnavailable,
 
   /// The requested product is not available for purchase.

@@ -1,8 +1,13 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 #import "./include/in_app_purchase_storekit_objc/FIAObjectTranslator.h"
+
+// StoreKit 1 is intentionally used as the fallback on iOS < 15 and macOS < 12,
+// where StoreKit 2 is unavailable. Suppress its deprecation warnings.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
 #pragma mark - SKProduct Coders
 
@@ -12,32 +17,21 @@
   if (!product) {
     return nil;
   }
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] initWithDictionary:@{
+  return @{
+    @"discounts" : [FIAObjectTranslator getMapArrayFromSKProductDiscounts:product.discounts],
+    @"introductoryPrice" :
+            [FIAObjectTranslator getMapFromSKProductDiscount:product.introductoryPrice]
+        ?: [NSNull null],
     @"localizedDescription" : product.localizedDescription ?: [NSNull null],
     @"localizedTitle" : product.localizedTitle ?: [NSNull null],
     @"productIdentifier" : product.productIdentifier ?: [NSNull null],
-    @"price" : product.price.description ?: [NSNull null]
-
-  }];
-  // TODO(cyanglaz): NSLocale is a complex object, want to see the actual need of getting this
-  // expanded to a map. Matching android to only get the currencySymbol for now.
-  // https://github.com/flutter/flutter/issues/26610
-  [map setObject:[FIAObjectTranslator getMapFromNSLocale:product.priceLocale] ?: [NSNull null]
-          forKey:@"priceLocale"];
-  [map setObject:[FIAObjectTranslator
-                     getMapFromSKProductSubscriptionPeriod:product.subscriptionPeriod]
-                     ?: [NSNull null]
-          forKey:@"subscriptionPeriod"];
-  [map setObject:[FIAObjectTranslator getMapFromSKProductDiscount:product.introductoryPrice]
-                     ?: [NSNull null]
-          forKey:@"introductoryPrice"];
-  if (@available(iOS 12.2, *)) {
-    [map setObject:[FIAObjectTranslator getMapArrayFromSKProductDiscounts:product.discounts]
-            forKey:@"discounts"];
-  }
-  [map setObject:product.subscriptionGroupIdentifier ?: [NSNull null]
-          forKey:@"subscriptionGroupIdentifier"];
-  return map;
+    @"price" : product.price.description ?: [NSNull null],
+    @"subscriptionGroupIdentifier" : product.subscriptionGroupIdentifier ?: [NSNull null],
+    @"subscriptionPeriod" :
+            [FIAObjectTranslator getMapFromSKProductSubscriptionPeriod:product.subscriptionPeriod]
+        ?: [NSNull null],
+    @"priceLocale" : [FIAObjectTranslator getMapFromNSLocale:product.priceLocale] ?: [NSNull null],
+  };
 }
 
 + (NSDictionary *)getMapFromSKProductSubscriptionPeriod:(SKProductSubscriptionPeriod *)period {
@@ -49,7 +43,7 @@
 
 + (nonnull NSArray *)getMapArrayFromSKProductDiscounts:
     (nonnull NSArray<SKProductDiscount *> *)productDiscounts {
-  NSMutableArray *discountsMapArray = [[NSMutableArray alloc] init];
+  NSMutableArray *discountsMapArray = [NSMutableArray arrayWithCapacity:productDiscounts.count];
 
   for (SKProductDiscount *productDiscount in productDiscounts) {
     [discountsMapArray addObject:[FIAObjectTranslator getMapFromSKProductDiscount:productDiscount]];
@@ -62,32 +56,25 @@
   if (!discount) {
     return nil;
   }
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] initWithDictionary:@{
-    @"price" : discount.price.description ?: [NSNull null],
+  return @{
+    @"identifier" : discount.identifier ?: [NSNull null],
     @"numberOfPeriods" : @(discount.numberOfPeriods),
+    @"paymentMode" : @(discount.paymentMode),
+    @"price" : discount.price.description ?: [NSNull null],
     @"subscriptionPeriod" :
             [FIAObjectTranslator getMapFromSKProductSubscriptionPeriod:discount.subscriptionPeriod]
         ?: [NSNull null],
-    @"paymentMode" : @(discount.paymentMode),
-  }];
-  if (@available(iOS 12.2, *)) {
-    [map setObject:discount.identifier ?: [NSNull null] forKey:@"identifier"];
-    [map setObject:@(discount.type) forKey:@"type"];
-  }
-
-  // TODO(cyanglaz): NSLocale is a complex object, want to see the actual need of getting this
-  // expanded to a map. Matching android to only get the currencySymbol for now.
-  // https://github.com/flutter/flutter/issues/26610
-  [map setObject:[FIAObjectTranslator getMapFromNSLocale:discount.priceLocale] ?: [NSNull null]
-          forKey:@"priceLocale"];
-  return map;
+    @"type" : @(discount.type),
+    @"priceLocale" : [FIAObjectTranslator getMapFromNSLocale:discount.priceLocale] ?: [NSNull null],
+  };
 }
 
 + (NSDictionary *)getMapFromSKProductsResponse:(SKProductsResponse *)productResponse {
   if (!productResponse) {
     return nil;
   }
-  NSMutableArray *productsMapArray = [NSMutableArray new];
+  NSMutableArray *productsMapArray =
+      [NSMutableArray arrayWithCapacity:productResponse.products.count];
   for (SKProduct *product in productResponse.products) {
     [productsMapArray addObject:[FIAObjectTranslator getMapFromSKProduct:product]];
   }
@@ -101,27 +88,28 @@
   if (!payment) {
     return nil;
   }
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] initWithDictionary:@{
+  return @{
+    @"applicationUsername" : payment.applicationUsername ?: [NSNull null],
     @"productIdentifier" : payment.productIdentifier ?: [NSNull null],
+    @"quantity" : @(payment.quantity),
     @"requestData" : payment.requestData ? [[NSString alloc] initWithData:payment.requestData
                                                                  encoding:NSUTF8StringEncoding]
                                          : [NSNull null],
-    @"quantity" : @(payment.quantity),
-    @"applicationUsername" : payment.applicationUsername ?: [NSNull null]
-  }];
-  [map setObject:@(payment.simulatesAskToBuyInSandbox) forKey:@"simulatesAskToBuyInSandbox"];
-  return map;
+    @"simulatesAskToBuyInSandbox" : @(payment.simulatesAskToBuyInSandbox),
+  };
 }
 
+// This intentionally only exposes fields that there has been a demonstrated
+// need for; see discussion in https://github.com/flutter/plugins/pull/3897.
 + (NSDictionary *)getMapFromNSLocale:(NSLocale *)locale {
   if (!locale) {
     return nil;
   }
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] init];
-  [map setObject:locale.currencySymbol ?: [NSNull null] forKey:@"currencySymbol"];
-  [map setObject:locale.currencyCode ?: [NSNull null] forKey:@"currencyCode"];
-  [map setObject:locale.countryCode ?: [NSNull null] forKey:@"countryCode"];
-  return map;
+  return @{
+    @"currencySymbol" : locale.currencySymbol ?: [NSNull null],
+    @"currencyCode" : locale.currencyCode ?: [NSNull null],
+    @"countryCode" : locale.countryCode ?: [NSNull null],
+  };
 }
 
 + (SKMutablePayment *)getSKMutablePaymentFromMap:(NSDictionary *)map {
@@ -142,7 +130,7 @@
   if (!transaction) {
     return nil;
   }
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] initWithDictionary:@{
+  return @{
     @"error" : [FIAObjectTranslator getMapFromNSError:transaction.error] ?: [NSNull null],
     @"payment" : transaction.payment ? [FIAObjectTranslator getMapFromSKPayment:transaction.payment]
                                      : [NSNull null],
@@ -154,9 +142,7 @@
         : [NSNull null],
     @"transactionIdentifier" : transaction.transactionIdentifier ?: [NSNull null],
     @"transactionState" : @(transaction.transactionState)
-  }];
-
-  return map;
+  };
 }
 
 + (NSDictionary *)getMapFromNSError:(NSError *)error {
@@ -181,13 +167,14 @@
   } else if ([value isKindOfClass:[NSString class]]) {
     return value;
   } else if ([value isKindOfClass:[NSArray class]]) {
-    NSMutableArray *errors = [[NSMutableArray alloc] init];
+    NSMutableArray *errors = [NSMutableArray arrayWithCapacity:((NSArray *)value).count];
     for (id error in value) {
       [errors addObject:[FIAObjectTranslator encodeNSErrorUserInfo:error]];
     }
     return errors;
   } else if ([value isKindOfClass:[NSDictionary class]]) {
-    NSMutableDictionary *errors = [[NSMutableDictionary alloc] init];
+    NSMutableDictionary *errors =
+        [NSMutableDictionary dictionaryWithCapacity:((NSDictionary *)value).count];
     for (id key in value) {
       errors[key] = [FIAObjectTranslator encodeNSErrorUserInfo:value[key]];
     }
@@ -210,12 +197,7 @@
     return nil;
   }
 
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] initWithDictionary:@{
-    @"countryCode" : storefront.countryCode,
-    @"identifier" : storefront.identifier
-  }];
-
-  return map;
+  return @{@"countryCode" : storefront.countryCode, @"identifier" : storefront.identifier};
 }
 
 + (NSDictionary *)getMapFromSKStorefront:(SKStorefront *)storefront
@@ -224,12 +206,10 @@
     return nil;
   }
 
-  NSMutableDictionary *map = [[NSMutableDictionary alloc] initWithDictionary:@{
+  return @{
     @"storefront" : [FIAObjectTranslator getMapFromSKStorefront:storefront],
     @"transaction" : [FIAObjectTranslator getMapFromSKPaymentTransaction:transaction]
-  }];
-
-  return map;
+  };
 }
 
 + (SKPaymentDiscount *)getSKPaymentDiscountFromMap:(NSDictionary *)map
@@ -292,7 +272,7 @@
 }
 
 + (nullable FIASKPaymentTransactionMessage *)convertTransactionToPigeon:
-    (nullable SKPaymentTransaction *)transaction API_AVAILABLE(ios(12.2)) {
+    (nullable SKPaymentTransaction *)transaction {
   if (!transaction) {
     return nil;
   }
@@ -313,7 +293,7 @@
     return nil;
   }
 
-  NSMutableDictionary *userInfo = [NSMutableDictionary new];
+  NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithCapacity:error.userInfo.count];
   for (NSErrorUserInfoKey key in error.userInfo) {
     id value = error.userInfo[key];
     userInfo[key] = [FIAObjectTranslator encodeNSErrorUserInfo:value];
@@ -338,8 +318,7 @@
   }
 }
 
-+ (nullable FIASKPaymentMessage *)convertPaymentToPigeon:(nullable SKPayment *)payment
-    API_AVAILABLE(ios(12.2)) {
++ (nullable FIASKPaymentMessage *)convertPaymentToPigeon:(nullable SKPayment *)payment {
   if (!payment) {
     return nil;
   }
@@ -354,7 +333,7 @@
 }
 
 + (nullable FIASKPaymentDiscountMessage *)convertPaymentDiscountToPigeon:
-    (nullable SKPaymentDiscount *)discount API_AVAILABLE(ios(12.2)) {
+    (nullable SKPaymentDiscount *)discount {
   if (!discount) {
     return nil;
   }
@@ -365,8 +344,7 @@
                                                timestamp:[discount.timestamp intValue]];
 }
 
-+ (nullable FIASKStorefrontMessage *)convertStorefrontToPigeon:(nullable SKStorefront *)storefront
-    API_AVAILABLE(ios(13.0)) {
++ (nullable FIASKStorefrontMessage *)convertStorefrontToPigeon:(nullable SKStorefront *)storefront {
   if (!storefront) {
     return nil;
   }
@@ -375,7 +353,7 @@
 }
 
 + (nullable FIASKProductSubscriptionPeriodMessage *)convertSKProductSubscriptionPeriodToPigeon:
-    (nullable SKProductSubscriptionPeriod *)period API_AVAILABLE(ios(12.2)) {
+    (nullable SKProductSubscriptionPeriod *)period {
   if (!period) {
     return nil;
   }
@@ -401,7 +379,7 @@
 }
 
 + (nullable FIASKProductDiscountMessage *)convertProductDiscountToPigeon:
-    (nullable SKProductDiscount *)productDiscount API_AVAILABLE(ios(12.2)) {
+    (nullable SKProductDiscount *)productDiscount {
   if (!productDiscount) {
     return nil;
   }
@@ -440,8 +418,7 @@
                     type:type];
 }
 
-+ (nullable FIASKPriceLocaleMessage *)convertNSLocaleToPigeon:(nullable NSLocale *)locale
-    API_AVAILABLE(ios(12.2)) {
++ (nullable FIASKPriceLocaleMessage *)convertNSLocaleToPigeon:(nullable NSLocale *)locale {
   if (!locale) {
     return nil;
   }
@@ -450,8 +427,7 @@
                                              countryCode:locale.countryCode];
 }
 
-+ (nullable FIASKProductMessage *)convertProductToPigeon:(nullable SKProduct *)product
-    API_AVAILABLE(ios(12.2)) {
++ (nullable FIASKProductMessage *)convertProductToPigeon:(nullable SKProduct *)product {
   if (!product) {
     return nil;
   }
@@ -478,7 +454,7 @@
 }
 
 + (nullable FIASKProductsResponseMessage *)convertProductsResponseToPigeon:
-    (nullable SKProductsResponse *)productsResponse API_AVAILABLE(ios(12.2)) {
+    (nullable SKProductsResponse *)productsResponse {
   if (!productsResponse) {
     return nil;
   }
@@ -496,3 +472,5 @@
 }
 
 @end
+
+#pragma clang diagnostic pop

@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -11,21 +11,17 @@ const String DEFAULT_PACKAGE_NAME = 'test_package';
 void main() {
   group('ProxyApi', () {
     test('one api', () {
-      final Root root = Root(
+      final root = Root(
         apis: <Api>[
           AstProxyApi(
             name: 'Api',
-            swiftOptions: const SwiftProxyApiOptions(
-                name: 'MyLibraryApi', import: 'MyLibrary'),
+            swiftOptions: const SwiftProxyApiOptions(name: 'MyLibraryApi', import: 'MyLibrary'),
             constructors: <Constructor>[
               Constructor(
                 name: 'name',
                 parameters: <Parameter>[
                   Parameter(
-                    type: const TypeDeclaration(
-                      baseName: 'Input',
-                      isNullable: false,
-                    ),
+                    type: const TypeDeclaration(baseName: 'Input', isNullable: false),
                     name: 'input',
                   ),
                 ],
@@ -34,11 +30,8 @@ void main() {
             fields: <ApiField>[
               ApiField(
                 name: 'someField',
-                type: const TypeDeclaration(
-                  baseName: 'int',
-                  isNullable: false,
-                ),
-              )
+                type: const TypeDeclaration(baseName: 'int', isNullable: false),
+              ),
             ],
             methods: <Method>[
               Method(
@@ -46,17 +39,11 @@ void main() {
                 location: ApiLocation.host,
                 parameters: <Parameter>[
                   Parameter(
-                    type: const TypeDeclaration(
-                      baseName: 'Input',
-                      isNullable: false,
-                    ),
+                    type: const TypeDeclaration(baseName: 'Input', isNullable: false),
                     name: 'input',
-                  )
+                  ),
                 ],
-                returnType: const TypeDeclaration(
-                  baseName: 'String',
-                  isNullable: false,
-                ),
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
               ),
               Method(
                 name: 'doSomethingElse',
@@ -64,66 +51,45 @@ void main() {
                 isRequired: false,
                 parameters: <Parameter>[
                   Parameter(
-                    type: const TypeDeclaration(
-                      baseName: 'Input',
-                      isNullable: false,
-                    ),
+                    type: const TypeDeclaration(baseName: 'Input', isNullable: false),
                     name: 'input',
                   ),
                 ],
-                returnType: const TypeDeclaration(
-                  baseName: 'String',
-                  isNullable: false,
-                ),
+                returnType: const TypeDeclaration(baseName: 'String', isNullable: false),
               ),
             ],
-          )
+          ),
         ],
         classes: <Class>[],
         enums: <Enum>[],
       );
-      final StringBuffer sink = StringBuffer();
-      const SwiftGenerator generator = SwiftGenerator();
+      final sink = StringBuffer();
+      const generator = SwiftGenerator();
       generator.generate(
-        const InternalSwiftOptions(
-            fileSpecificClassNameComponent: 'MyFile', swiftOut: ''),
+        const InternalSwiftOptions(fileSpecificClassNameComponent: 'MyFile', swiftOut: ''),
         root,
         sink,
         dartPackageName: DEFAULT_PACKAGE_NAME,
       );
-      final String code = sink.toString();
+      final code = sink.toString();
       final String collapsedCode = _collapseNewlineAndIndentation(code);
 
       // import
       expect(code, contains('import MyLibrary'));
 
       // Instance Manager
-      expect(
-        code,
-        contains(
-          r'final class MyFilePigeonInstanceManager',
-        ),
-      );
-      expect(
-        code,
-        contains(
-          r'private class MyFilePigeonInstanceManagerApi',
-        ),
-      );
+      expect(code, contains(r'final class MyFilePigeonInstanceManager'));
+      expect(code, contains(r'private class MyFilePigeonInstanceManagerApi'));
 
       // ProxyApi Delegate
       expect(code, contains(r'protocol MyFilePigeonProxyApiDelegate'));
       expect(
         collapsedCode,
-        contains(
-            r'func pigeonApiApi(_ registrar: MyFilePigeonProxyApiRegistrar) -> PigeonApiApi'),
+        contains(r'func pigeonApiApi(_ registrar: MyFilePigeonProxyApiRegistrar) -> PigeonApiApi'),
       );
 
       // API registrar
-      expect(
-        code,
-        contains('open class MyFilePigeonProxyApiRegistrar'),
-      );
+      expect(code, contains('open class MyFilePigeonProxyApiRegistrar'));
 
       // ReaderWriter
       expect(
@@ -136,12 +102,7 @@ void main() {
       // Delegate and class
       expect(code, contains('protocol PigeonApiDelegateApi'));
       expect(code, contains('protocol PigeonApiProtocolApi'));
-      expect(
-        code,
-        contains(
-          r'class PigeonApiApi: PigeonApiProtocolApi',
-        ),
-      );
+      expect(code, contains(r'class PigeonApiApi: PigeonApiProtocolApi'));
 
       // Constructors
       expect(
@@ -190,14 +151,11 @@ void main() {
 
     group('imports', () {
       test('add check if every class does not support iOS', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
-              swiftOptions: const SwiftProxyApiOptions(
-                import: 'MyImport',
-                supportsIos: false,
-              ),
+              swiftOptions: const SwiftProxyApiOptions(import: 'MyImport', supportsIos: false),
               constructors: <Constructor>[],
               fields: <ApiField>[],
               methods: <Method>[],
@@ -206,28 +164,25 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
 
         expect(code, contains('#if !os(iOS)\nimport MyImport\n#endif'));
       });
 
       test('add check if every class does not support macOS', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
-              swiftOptions: const SwiftProxyApiOptions(
-                import: 'MyImport',
-                supportsMacos: false,
-              ),
+              swiftOptions: const SwiftProxyApiOptions(import: 'MyImport', supportsMacos: false),
               constructors: <Constructor>[],
               fields: <ApiField>[],
               methods: <Method>[],
@@ -236,21 +191,21 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
 
         expect(code, contains('#if !os(macOS)\nimport MyImport\n#endif'));
       });
 
       test('add check if for multiple unsupported platforms', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -267,40 +222,32 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
 
-        expect(
-          code,
-          contains('#if !os(iOS) || !os(macOS)\nimport MyImport\n#endif'),
-        );
+        expect(code, contains('#if !os(iOS) || !os(macOS)\nimport MyImport\n#endif'));
       });
 
       test('do not add check if at least one class is supported', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
-              swiftOptions: const SwiftProxyApiOptions(
-                import: 'MyImport',
-                supportsIos: false,
-              ),
+              swiftOptions: const SwiftProxyApiOptions(import: 'MyImport', supportsIos: false),
               constructors: <Constructor>[],
               fields: <ApiField>[],
               methods: <Method>[],
             ),
             AstProxyApi(
               name: 'Api2',
-              swiftOptions: const SwiftProxyApiOptions(
-                import: 'MyImport',
-              ),
+              swiftOptions: const SwiftProxyApiOptions(import: 'MyImport'),
               constructors: <Constructor>[],
               fields: <ApiField>[],
               methods: <Method>[],
@@ -309,15 +256,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
 
         expect(code, isNot(contains('#if !os(iOS)\nimport MyImport')));
       });
@@ -325,120 +272,117 @@ void main() {
 
     group('inheritance', () {
       test('extends', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
-            name: 'Api',
-            constructors: <Constructor>[],
-            fields: <ApiField>[],
-            methods: <Method>[],
-            superClass: TypeDeclaration(
-              baseName: api2.name,
-              isNullable: false,
-              associatedProxyApi: api2,
-            ),
-          ),
-          api2,
-        ], classes: <Class>[], enums: <Enum>[]);
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
-        generator.generate(
-          const InternalSwiftOptions(swiftOut: ''),
-          root,
-          sink,
-          dartPackageName: DEFAULT_PACKAGE_NAME,
-        );
-        final String code = sink.toString();
-        expect(
-          code,
-          contains('var pigeonApiApi2: PigeonApiApi2'),
-        );
-      });
-
-      test('implements', () {
-        final AstProxyApi api2 = AstProxyApi(
-          name: 'Api2',
-          constructors: <Constructor>[],
-          fields: <ApiField>[],
-          methods: <Method>[],
-        );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
-            name: 'Api',
-            constructors: <Constructor>[],
-            fields: <ApiField>[],
-            methods: <Method>[],
-            interfaces: <TypeDeclaration>{
-              TypeDeclaration(
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+              superClass: TypeDeclaration(
                 baseName: api2.name,
                 isNullable: false,
                 associatedProxyApi: api2,
-              )
-            },
-          ),
-          api2,
-        ], classes: <Class>[], enums: <Enum>[]);
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+              ),
+            ),
+            api2,
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
+        expect(code, contains('var pigeonApiApi2: PigeonApiApi2'));
+      });
+
+      test('implements', () {
+        final api2 = AstProxyApi(
+          name: 'Api2',
+          constructors: <Constructor>[],
+          fields: <ApiField>[],
+          methods: <Method>[],
+        );
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+              interfaces: <TypeDeclaration>{
+                TypeDeclaration(baseName: api2.name, isNullable: false, associatedProxyApi: api2),
+              },
+            ),
+            api2,
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
+        generator.generate(
+          const InternalSwiftOptions(swiftOut: ''),
+          root,
+          sink,
+          dartPackageName: DEFAULT_PACKAGE_NAME,
+        );
+        final code = sink.toString();
         expect(code, contains('var pigeonApiApi2: PigeonApiApi2'));
       });
 
       test('implements 2 ProxyApis', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final AstProxyApi api3 = AstProxyApi(
+        final api3 = AstProxyApi(
           name: 'Api3',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
-            name: 'Api',
-            constructors: <Constructor>[],
-            fields: <ApiField>[],
-            methods: <Method>[],
-            interfaces: <TypeDeclaration>{
-              TypeDeclaration(
-                baseName: api2.name,
-                isNullable: false,
-                associatedProxyApi: api2,
-              ),
-              TypeDeclaration(
-                baseName: api3.name,
-                isNullable: false,
-                associatedProxyApi: api3,
-              ),
-            },
-          ),
-          api2,
-          api3,
-        ], classes: <Class>[], enums: <Enum>[]);
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[],
+              fields: <ApiField>[],
+              methods: <Method>[],
+              interfaces: <TypeDeclaration>{
+                TypeDeclaration(baseName: api2.name, isNullable: false, associatedProxyApi: api2),
+                TypeDeclaration(baseName: api3.name, isNullable: false, associatedProxyApi: api3),
+              },
+            ),
+            api2,
+            api3,
+          ],
+          classes: <Class>[],
+          enums: <Enum>[],
+        );
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         expect(code, contains('var pigeonApiApi2: PigeonApiApi2'));
         expect(code, contains('var pigeonApiApi3: PigeonApiApi3'));
       });
@@ -446,36 +390,32 @@ void main() {
 
     group('Constructors', () {
       test('empty name and no params constructor', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
-            AstProxyApi(name: 'Api', constructors: <Constructor>[
-              Constructor(
-                name: '',
-                parameters: <Parameter>[],
-              )
-            ], fields: <ApiField>[], methods: <Method>[]),
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[Constructor(name: '', parameters: <Parameter>[])],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
           ],
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
-        expect(
-          code,
-          contains('class PigeonApiApi: PigeonApiProtocolApi '),
-        );
+        expect(code, contains('class PigeonApiApi: PigeonApiProtocolApi '));
         expect(
           collapsedCode,
-          contains(
-              'func pigeonDefaultConstructor(pigeonApi: PigeonApiApi) throws -> Api'),
+          contains('func pigeonDefaultConstructor(pigeonApi: PigeonApiApi) throws -> Api'),
         );
         expect(
           collapsedCode,
@@ -485,40 +425,38 @@ void main() {
         );
         expect(
           collapsedCode,
-          contains(
-            r'api.pigeonRegistrar.instanceManager.addDartCreatedInstance(',
-          ),
+          contains(r'api.pigeonRegistrar.instanceManager.addDartCreatedInstance('),
         );
       });
 
       test('named constructor', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
-            AstProxyApi(name: 'Api', constructors: <Constructor>[
-              Constructor(
-                name: 'myConstructorName',
-                parameters: <Parameter>[],
-              )
-            ], fields: <ApiField>[], methods: <Method>[]),
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[
+                Constructor(name: 'myConstructorName', parameters: <Parameter>[]),
+              ],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
           ],
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
-          contains(
-            'func myConstructorName(pigeonApi: PigeonApiApi) throws -> Api',
-          ),
+          contains('func myConstructorName(pigeonApi: PigeonApiApi) throws -> Api'),
         );
         expect(
           collapsedCode,
@@ -529,63 +467,56 @@ void main() {
       });
 
       test('multiple params constructor', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
-            AstProxyApi(name: 'Api', constructors: <Constructor>[
-              Constructor(
-                name: 'name',
-                parameters: <Parameter>[
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: false,
-                      baseName: 'int',
+            AstProxyApi(
+              name: 'Api',
+              constructors: <Constructor>[
+                Constructor(
+                  name: 'name',
+                  parameters: <Parameter>[
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: false, baseName: 'int'),
+                      name: 'validType',
                     ),
-                    name: 'validType',
-                  ),
-                  Parameter(
-                    type: TypeDeclaration(
-                      isNullable: false,
-                      baseName: 'AnEnum',
-                      associatedEnum: anEnum,
+                    Parameter(
+                      type: TypeDeclaration(
+                        isNullable: false,
+                        baseName: 'AnEnum',
+                        associatedEnum: anEnum,
+                      ),
+                      name: 'enumType',
                     ),
-                    name: 'enumType',
-                  ),
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: false,
-                      baseName: 'Api2',
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
+                      name: 'proxyApiType',
                     ),
-                    name: 'proxyApiType',
-                  ),
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: true,
-                      baseName: 'int',
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: true, baseName: 'int'),
+                      name: 'nullableValidType',
                     ),
-                    name: 'nullableValidType',
-                  ),
-                  Parameter(
-                    type: TypeDeclaration(
-                      isNullable: true,
-                      baseName: 'AnEnum',
-                      associatedEnum: anEnum,
+                    Parameter(
+                      type: TypeDeclaration(
+                        isNullable: true,
+                        baseName: 'AnEnum',
+                        associatedEnum: anEnum,
+                      ),
+                      name: 'nullableEnumType',
                     ),
-                    name: 'nullableEnumType',
-                  ),
-                  Parameter(
-                    type: const TypeDeclaration(
-                      isNullable: true,
-                      baseName: 'Api2',
+                    Parameter(
+                      type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
+                      name: 'nullableProxyApiType',
                     ),
-                    name: 'nullableProxyApiType',
-                  ),
-                ],
-              )
-            ], fields: <ApiField>[], methods: <Method>[]),
+                  ],
+                ),
+              ],
+              fields: <ApiField>[],
+              methods: <Method>[],
+            ),
             AstProxyApi(
               name: 'Api2',
               constructors: <Constructor>[],
@@ -596,22 +527,17 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[anEnum],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
-        expect(
-          code,
-          contains(
-            'class PigeonApiApi: PigeonApiProtocolApi ',
-          ),
-        );
+        expect(code, contains('class PigeonApiApi: PigeonApiProtocolApi '));
         expect(
           collapsedCode,
           contains(
@@ -629,10 +555,8 @@ void main() {
         );
       });
 
-      test(
-          'host platform constructor calls new instance error for required callbacks',
-          () {
-        final Root root = Root(
+      test('host platform constructor calls new instance error for required callbacks', () {
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -651,48 +575,38 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(errorClassName: 'TestError', swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
 
         expect(
           collapsedCode,
-          contains(
-            r'completion( .failure( TestError( code: "new-instance-error"',
-          ),
+          contains(r'completion( .failure( TestError( code: "new-instance-error"'),
         );
       });
     });
 
     group('Fields', () {
       test('constructor with fields', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
-              constructors: <Constructor>[
-                Constructor(
-                  name: 'name',
-                  parameters: <Parameter>[],
-                )
-              ],
+              constructors: <Constructor>[Constructor(name: 'name', parameters: <Parameter>[])],
               fields: <ApiField>[
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: false,
-                    baseName: 'int',
-                  ),
+                  type: const TypeDeclaration(isNullable: false, baseName: 'int'),
                   name: 'validType',
                 ),
                 ApiField(
@@ -704,17 +618,11 @@ void main() {
                   name: 'enumType',
                 ),
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: false,
-                    baseName: 'Api2',
-                  ),
+                  type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
                   name: 'proxyApiType',
                 ),
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: true,
-                    baseName: 'int',
-                  ),
+                  type: const TypeDeclaration(isNullable: true, baseName: 'int'),
                   name: 'nullableValidType',
                 ),
                 ApiField(
@@ -726,10 +634,7 @@ void main() {
                   name: 'nullableEnumType',
                 ),
                 ApiField(
-                  type: const TypeDeclaration(
-                    isNullable: true,
-                    baseName: 'Api2',
-                  ),
+                  type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
                   name: 'nullableProxyApiType',
                 ),
               ],
@@ -745,15 +650,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[anEnum],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
@@ -774,23 +679,23 @@ void main() {
         expect(
           collapsedCode,
           contains(
-              'channel.sendMessage([pigeonIdentifierArg, validTypeArg, enumTypeArg, '
-              'proxyApiTypeArg, nullableValidTypeArg, nullableEnumTypeArg, nullableProxyApiTypeArg] as [Any?])'),
+            'channel.sendMessage([pigeonIdentifierArg, validTypeArg, enumTypeArg, '
+            'proxyApiTypeArg, nullableValidTypeArg, nullableEnumTypeArg, nullableProxyApiTypeArg] as [Any?])',
+          ),
+        );
+        expect(
+          code,
+          contains(r'func validType(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> Int64'),
+        );
+        expect(
+          code,
+          contains(r'func enumType(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> AnEnum'),
         );
         expect(
           code,
           contains(
-              r'func validType(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> Int64'),
-        );
-        expect(
-          code,
-          contains(
-              r'func enumType(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> AnEnum'),
-        );
-        expect(
-          code,
-          contains(
-              r'func proxyApiType(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> Api2'),
+            r'func proxyApiType(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> Api2',
+          ),
         );
         expect(
           code,
@@ -813,13 +718,13 @@ void main() {
       });
 
       test('attached field', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -842,19 +747,18 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         expect(
           code,
-          contains(
-              r'func aField(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> Api2'),
+          contains(r'func aField(pigeonApi: PigeonApiApi, pigeonInstance: Api) throws -> Api2'),
         );
         expect(
           code,
@@ -865,13 +769,13 @@ void main() {
       });
 
       test('static attached field', () {
-        final AstProxyApi api2 = AstProxyApi(
+        final api2 = AstProxyApi(
           name: 'Api2',
           constructors: <Constructor>[],
           fields: <ApiField>[],
           methods: <Method>[],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -895,19 +799,16 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
-        expect(
-          code,
-          contains(r'func aField(pigeonApi: PigeonApiApi) throws -> Api2'),
-        );
+        final code = sink.toString();
+        expect(code, contains(r'func aField(pigeonApi: PigeonApiApi) throws -> Api2'));
         expect(
           code,
           contains(
@@ -919,11 +820,11 @@ void main() {
 
     group('Host methods', () {
       test('multiple params method', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -935,10 +836,7 @@ void main() {
                   location: ApiLocation.host,
                   parameters: <Parameter>[
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'int'),
                       name: 'validType',
                     ),
                     Parameter(
@@ -950,17 +848,11 @@ void main() {
                       name: 'enumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
                       name: 'proxyApiType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'int'),
                       name: 'nullableValidType',
                     ),
                     Parameter(
@@ -972,10 +864,7 @@ void main() {
                       name: 'nullableEnumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
                       name: 'nullableProxyApiType',
                     ),
                   ],
@@ -993,15 +882,15 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[anEnum],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
@@ -1023,7 +912,7 @@ void main() {
       });
 
       test('static method', () {
-        final Root root = Root(
+        final root = Root(
           apis: <Api>[
             AstProxyApi(
               name: 'Api',
@@ -1043,35 +932,30 @@ void main() {
           classes: <Class>[],
           enums: <Enum>[],
         );
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
-        expect(
-          collapsedCode,
-          contains('func doSomething(pigeonApi: PigeonApiApi) throws'),
-        );
-        expect(
-          collapsedCode,
-          contains(r'try api.pigeonDelegate.doSomething(pigeonApi: api)'),
-        );
+        expect(collapsedCode, contains('func doSomething(pigeonApi: PigeonApiApi) throws'));
+        expect(collapsedCode, contains(r'try api.pigeonDelegate.doSomething(pigeonApi: api)'));
       });
     });
 
     group('Flutter methods', () {
       test('multiple params flutter method', () {
-        final Enum anEnum = Enum(
+        final anEnum = Enum(
           name: 'AnEnum',
           members: <EnumMember>[EnumMember(name: 'one')],
         );
-        final Root root = Root(apis: <Api>[
-          AstProxyApi(
+        final root = Root(
+          apis: <Api>[
+            AstProxyApi(
               name: 'Api',
               constructors: <Constructor>[],
               fields: <ApiField>[],
@@ -1081,10 +965,7 @@ void main() {
                   location: ApiLocation.flutter,
                   parameters: <Parameter>[
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'int'),
                       name: 'validType',
                     ),
                     Parameter(
@@ -1096,17 +977,11 @@ void main() {
                       name: 'enumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: false,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: false, baseName: 'Api2'),
                       name: 'proxyApiType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'int',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'int'),
                       name: 'nullableValidType',
                     ),
                     Parameter(
@@ -1118,28 +993,27 @@ void main() {
                       name: 'nullableEnumType',
                     ),
                     Parameter(
-                      type: const TypeDeclaration(
-                        isNullable: true,
-                        baseName: 'Api2',
-                      ),
+                      type: const TypeDeclaration(isNullable: true, baseName: 'Api2'),
                       name: 'nullableProxyApiType',
                     ),
                   ],
                   returnType: const TypeDeclaration.voidDeclaration(),
-                )
-              ])
-        ], classes: <Class>[], enums: <Enum>[
-          anEnum
-        ]);
-        final StringBuffer sink = StringBuffer();
-        const SwiftGenerator generator = SwiftGenerator();
+                ),
+              ],
+            ),
+          ],
+          classes: <Class>[],
+          enums: <Enum>[anEnum],
+        );
+        final sink = StringBuffer();
+        const generator = SwiftGenerator();
         generator.generate(
           const InternalSwiftOptions(swiftOut: ''),
           root,
           sink,
           dartPackageName: DEFAULT_PACKAGE_NAME,
         );
-        final String code = sink.toString();
+        final code = sink.toString();
         final String collapsedCode = _collapseNewlineAndIndentation(code);
         expect(
           collapsedCode,
@@ -1180,7 +1054,7 @@ void main() {
 /// void method( int param1, int param2, )
 /// ```
 String _collapseNewlineAndIndentation(String string) {
-  final StringBuffer result = StringBuffer();
+  final result = StringBuffer();
   for (final String line in string.split('\n')) {
     result.write('${line.trimLeft()} ');
   }

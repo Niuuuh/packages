@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -62,11 +62,11 @@ class CameraPosition {
   ///
   /// Mainly for internal use when calling [CameraUpdate.newCameraPosition].
   Object toMap() => <String, Object>{
-        'bearing': bearing,
-        'target': target.toJson(),
-        'tilt': tilt,
-        'zoom': zoom,
-      };
+    'bearing': bearing,
+    'target': target.toJson(),
+    'tilt': tilt,
+    'zoom': zoom,
+  };
 
   /// Deserializes [CameraPosition] from a map.
   ///
@@ -219,7 +219,7 @@ abstract class CameraUpdate {
 class CameraUpdateNewCameraPosition extends CameraUpdate {
   /// Creates a camera move.
   const CameraUpdateNewCameraPosition(this.cameraPosition)
-      : super._(CameraUpdateType.newCameraPosition);
+    : super._(CameraUpdateType.newCameraPosition);
 
   /// The new camera position.
   final CameraPosition cameraPosition;
@@ -230,8 +230,7 @@ class CameraUpdateNewCameraPosition extends CameraUpdate {
 /// Defines a camera move to a latitude and longitude.
 class CameraUpdateNewLatLng extends CameraUpdate {
   /// Creates a camera move to latitude and longitude.
-  const CameraUpdateNewLatLng(this.latLng)
-      : super._(CameraUpdateType.newLatLng);
+  const CameraUpdateNewLatLng(this.latLng) : super._(CameraUpdateType.newLatLng);
 
   /// New latitude and longitude of the camera..
   final LatLng latLng;
@@ -243,7 +242,7 @@ class CameraUpdateNewLatLng extends CameraUpdate {
 class CameraUpdateNewLatLngBounds extends CameraUpdate {
   /// Creates a camera move to a bounding range.
   const CameraUpdateNewLatLngBounds(this.bounds, this.padding)
-      : super._(CameraUpdateType.newLatLngBounds);
+    : super._(CameraUpdateType.newLatLngBounds);
 
   /// The northeast and southwest bounding coordinates.
   final LatLngBounds bounds;
@@ -257,8 +256,7 @@ class CameraUpdateNewLatLngBounds extends CameraUpdate {
 /// Defines a camera move to new coordinates with a zoom level.
 class CameraUpdateNewLatLngZoom extends CameraUpdate {
   /// Creates a camera move with coordinates and zoom level.
-  const CameraUpdateNewLatLngZoom(this.latLng, this.zoom)
-      : super._(CameraUpdateType.newLatLngZoom);
+  const CameraUpdateNewLatLngZoom(this.latLng, this.zoom) : super._(CameraUpdateType.newLatLngZoom);
 
   /// New coordinates of the camera.
   final LatLng latLng;
@@ -272,8 +270,7 @@ class CameraUpdateNewLatLngZoom extends CameraUpdate {
 /// Defines a camera scroll by a certain delta.
 class CameraUpdateScrollBy extends CameraUpdate {
   /// Creates a camera scroll.
-  const CameraUpdateScrollBy(this.dx, this.dy)
-      : super._(CameraUpdateType.scrollBy);
+  const CameraUpdateScrollBy(this.dx, this.dy) : super._(CameraUpdateType.scrollBy);
 
   /// Scroll delta x.
   final double dx;
@@ -287,8 +284,7 @@ class CameraUpdateScrollBy extends CameraUpdate {
 /// Defines a relative camera zoom.
 class CameraUpdateZoomBy extends CameraUpdate {
   /// Creates a relative camera zoom.
-  const CameraUpdateZoomBy(this.amount, [this.focus])
-      : super._(CameraUpdateType.zoomBy);
+  const CameraUpdateZoomBy(this.amount, [this.focus]) : super._(CameraUpdateType.zoomBy);
 
   /// Change in camera zoom amount.
   final double amount;
@@ -301,7 +297,7 @@ class CameraUpdateZoomBy extends CameraUpdate {
       : <Object>[
           'zoomBy',
           amount,
-          <double>[focus!.dx, focus!.dy]
+          <double>[focus!.dx, focus!.dy],
         ];
 }
 

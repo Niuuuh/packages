@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -16,8 +16,7 @@ import 'http_request_factory.dart';
 /// An implementation of [PlatformWebViewControllerCreationParams] using Flutter
 /// for Web API.
 @immutable
-class WebWebViewControllerCreationParams
-    extends PlatformWebViewControllerCreationParams {
+class WebWebViewControllerCreationParams extends PlatformWebViewControllerCreationParams {
   /// Creates a new [AndroidWebViewControllerCreationParams] instance.
   WebWebViewControllerCreationParams({
     @visibleForTesting this.httpRequestFactory = const HttpRequestFactory(),
@@ -28,8 +27,7 @@ class WebWebViewControllerCreationParams
     // Recommended placeholder to prevent being broken by platform interface.
     // ignore: avoid_unused_constructor_parameters
     PlatformWebViewControllerCreationParams params, {
-    @visibleForTesting
-    HttpRequestFactory httpRequestFactory = const HttpRequestFactory(),
+    @visibleForTesting HttpRequestFactory httpRequestFactory = const HttpRequestFactory(),
   }) : this(httpRequestFactory: httpRequestFactory);
 
   static int _nextIFrameId = 0;
@@ -50,10 +48,13 @@ class WebWebViewControllerCreationParams
 class WebWebViewController extends PlatformWebViewController {
   /// Constructs a [WebWebViewController].
   WebWebViewController(PlatformWebViewControllerCreationParams params)
-      : super.implementation(params is WebWebViewControllerCreationParams
+    : super.implementation(
+        params is WebWebViewControllerCreationParams
             ? params
-            : WebWebViewControllerCreationParams
-                .fromPlatformWebViewControllerCreationParams(params));
+            : WebWebViewControllerCreationParams.fromPlatformWebViewControllerCreationParams(
+                params,
+              ),
+      );
 
   WebWebViewControllerCreationParams get _webWebViewParams =>
       params as WebWebViewControllerCreationParams;
@@ -70,8 +71,7 @@ class WebWebViewController extends PlatformWebViewController {
   @override
   Future<void> loadRequest(LoadRequestParams params) async {
     if (!params.uri.hasScheme) {
-      throw ArgumentError(
-          'LoadRequestParams#uri is required to have a scheme.');
+      throw ArgumentError('LoadRequestParams#uri is required to have a scheme.');
     }
 
     if (params.headers.isEmpty &&
@@ -85,16 +85,17 @@ class WebWebViewController extends PlatformWebViewController {
 
   /// Performs an AJAX request defined by [params].
   Future<void> _updateIFrameFromXhr(LoadRequestParams params) async {
-    final web.Response response =
+    final response =
         await _webWebViewParams.httpRequestFactory.request(
-      params.uri.toString(),
-      method: params.method.serialize(),
-      requestHeaders: params.headers,
-      sendData: params.body,
-    ) as web.Response;
+              params.uri.toString(),
+              method: params.method.serialize(),
+              requestHeaders: params.headers,
+              sendData: params.body,
+            )
+            as web.Response;
 
     final String header = response.headers.get('content-type') ?? 'text/html';
-    final ContentType contentType = ContentType.parse(header);
+    final contentType = ContentType.parse(header);
     final Encoding encoding = Encoding.getByName(contentType.charset) ?? utf8;
 
     _webWebViewParams.iFrame.src = Uri.dataFromString(
@@ -108,10 +109,8 @@ class WebWebViewController extends PlatformWebViewController {
 /// An implementation of [PlatformWebViewWidget] using Flutter the for Web API.
 class WebWebViewWidget extends PlatformWebViewWidget {
   /// Constructs a [WebWebViewWidget].
-  WebWebViewWidget(PlatformWebViewWidgetCreationParams params)
-      : super.implementation(params) {
-    final WebWebViewController controller =
-        params.controller as WebWebViewController;
+  WebWebViewWidget(PlatformWebViewWidgetCreationParams params) : super.implementation(params) {
+    final controller = params.controller as WebWebViewController;
     ui_web.platformViewRegistry.registerViewFactory(
       controller._webWebViewParams.iFrame.id,
       (int viewId) => controller._webWebViewParams.iFrame,
@@ -122,10 +121,7 @@ class WebWebViewWidget extends PlatformWebViewWidget {
   Widget build(BuildContext context) {
     return HtmlElementView(
       key: params.key,
-      viewType: (params.controller as WebWebViewController)
-          ._webWebViewParams
-          .iFrame
-          .id,
+      viewType: (params.controller as WebWebViewController)._webWebViewParams.iFrame.id,
     );
   }
 }

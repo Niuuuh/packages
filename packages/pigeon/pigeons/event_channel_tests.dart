@@ -1,22 +1,14 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 import 'package:pigeon/pigeon.dart';
 
-enum EventEnum {
-  one,
-  two,
-  three,
-  fortyTwo,
-  fourHundredTwentyTwo,
-}
+enum EventEnum { one, two, three, fortyTwo, fourHundredTwentyTwo }
 
 // Enums require special logic, having multiple ensures that the logic can be
 // replicated without collision.
-enum AnotherEventEnum {
-  justInCase,
-}
+enum AnotherEventEnum { justInCase }
 
 /// A class containing all supported nullable types.
 @SwiftClass()
@@ -137,9 +129,19 @@ class ClassEvent extends PlatformEvent {
   final EventAllNullableTypes value;
 }
 
-@EventChannelApi()
-abstract class EventChannelMethods {
-  int streamInts();
-  PlatformEvent streamEvents();
-  int streamConsistentNumbers();
+class EmptyEvent extends PlatformEvent {}
+
+@HostApi()
+abstract class StreamHostTestApi {
+  Stream<int> streamNumbers({int count = 5, int start = 0});
+  Stream<PlatformEvent> streamPlatformEvents();
+  Stream<int?> streamNullableInts();
+  Stream<int> streamError(bool customError);
+  Stream<String?> streamNullableEnumMap(Map<EventEnum?, String?>? filter);
+
+  @asyncCallback
+  Stream<String> streamViaCallback(String prefix, int count);
+
+  int getCancelledStreamCount();
+  void resetCancelledStreamCount();
 }

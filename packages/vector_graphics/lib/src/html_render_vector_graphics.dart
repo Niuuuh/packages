@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -15,12 +15,7 @@ import 'listener.dart';
 /// for HTML compatibility.
 class RenderWebVectorGraphic extends RenderBox {
   /// Create a new [RenderWebVectorGraphic].
-  RenderWebVectorGraphic(
-    this._pictureInfo,
-    this._assetKey,
-    this._colorFilter,
-    this._opacity,
-  ) {
+  RenderWebVectorGraphic(this._pictureInfo, this._assetKey, this._colorFilter, this._opacity) {
     _opacity?.addListener(_updateOpacity);
     _updateOpacity();
   }
@@ -122,19 +117,16 @@ class RenderWebVectorGraphic extends RenderBox {
     super.dispose();
   }
 
-  final LayerHandle<TransformLayer> _transformLayer =
-      LayerHandle<TransformLayer>();
+  final LayerHandle<TransformLayer> _transformLayer = LayerHandle<TransformLayer>();
   final LayerHandle<OpacityLayer> _opacityHandle = LayerHandle<OpacityLayer>();
-  final LayerHandle<ColorFilterLayer> _filterLayer =
-      LayerHandle<ColorFilterLayer>();
+  final LayerHandle<ColorFilterLayer> _filterLayer = LayerHandle<ColorFilterLayer>();
   final Matrix4 _transform = Matrix4.identity();
 
   @override
   void paint(PaintingContext context, ui.Offset offset) {
     assert(size == pictureInfo.size);
     if (kDebugMode && debugSkipRaster) {
-      context.canvas
-          .drawRect(offset & size, Paint()..color = const Color(0xFFFF00FF));
+      context.canvas.drawRect(offset & size, Paint()..color = const Color(0xFFFF00FF));
       return;
     }
 
@@ -144,33 +136,26 @@ class RenderWebVectorGraphic extends RenderBox {
 
     // The HTML backend cannot correctly draw saveLayer opacity or color
     // filters. Nor does it support toImageSync.
-    _transformLayer.layer = context.pushTransform(
-      true,
-      offset,
-      _transform,
-      (PaintingContext context, Offset offset) {
-        _opacityHandle.layer = context.pushOpacity(
-          offset,
-          (_opacityValue * 255).round(),
-          (PaintingContext context, Offset offset) {
-            if (colorFilter != null) {
-              _filterLayer.layer = context.pushColorFilter(
-                offset,
-                colorFilter!,
-                (PaintingContext context, Offset offset) {
-                  context.canvas.drawPicture(pictureInfo.picture);
-                },
-                oldLayer: _filterLayer.layer,
-              );
-            } else {
-              _filterLayer.layer = null;
-              context.canvas.drawPicture(pictureInfo.picture);
-            }
-          },
-          oldLayer: _opacityHandle.layer,
-        );
-      },
-      oldLayer: _transformLayer.layer,
-    );
+    _transformLayer.layer = context.pushTransform(true, offset, _transform, (
+      PaintingContext context,
+      Offset offset,
+    ) {
+      _opacityHandle.layer = context.pushOpacity(offset, (_opacityValue * 255).round(), (
+        PaintingContext context,
+        Offset offset,
+      ) {
+        if (colorFilter != null) {
+          _filterLayer.layer = context.pushColorFilter(offset, colorFilter!, (
+            PaintingContext context,
+            Offset offset,
+          ) {
+            context.canvas.drawPicture(pictureInfo.picture);
+          }, oldLayer: _filterLayer.layer);
+        } else {
+          _filterLayer.layer = null;
+          context.canvas.drawPicture(pictureInfo.picture);
+        }
+      }, oldLayer: _opacityHandle.layer);
+    }, oldLayer: _transformLayer.layer);
   }
 }

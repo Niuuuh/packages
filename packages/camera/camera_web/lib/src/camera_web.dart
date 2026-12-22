@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -29,14 +29,11 @@ const String _kDefaultErrorMessage =
 class CameraPlugin extends CameraPlatform {
   /// Creates a new instance of [CameraPlugin]
   /// with the given [cameraService].
-  CameraPlugin({required CameraService cameraService})
-      : _cameraService = cameraService;
+  CameraPlugin({required this._cameraService});
 
   /// Registers this class as the default instance of [CameraPlatform].
   static void registerWith(Registrar registrar) {
-    CameraPlatform.instance = CameraPlugin(
-      cameraService: CameraService(),
-    );
+    CameraPlatform.instance = CameraPlugin(cameraService: CameraService());
   }
 
   final CameraService _cameraService;
@@ -76,18 +73,15 @@ class CameraPlugin extends CameraPlatform {
   final Map<int, StreamSubscription<web.Event>> _cameraVideoAbortSubscriptions =
       <int, StreamSubscription<web.Event>>{};
 
-  final Map<int, StreamSubscription<web.MediaStreamTrack>>
-      _cameraEndedSubscriptions =
+  final Map<int, StreamSubscription<web.MediaStreamTrack>> _cameraEndedSubscriptions =
       <int, StreamSubscription<web.MediaStreamTrack>>{};
 
-  final Map<int, StreamSubscription<web.ErrorEvent>>
-      _cameraVideoRecordingErrorSubscriptions =
+  final Map<int, StreamSubscription<web.ErrorEvent>> _cameraVideoRecordingErrorSubscriptions =
       <int, StreamSubscription<web.ErrorEvent>>{};
 
   /// Returns a stream of camera events for the given [cameraId].
   Stream<CameraEvent> _cameraEvents(int cameraId) =>
-      cameraEventStreamController.stream
-          .where((CameraEvent event) => event.cameraId == cameraId);
+      cameraEventStreamController.stream.where((CameraEvent event) => event.cameraId == cameraId);
 
   /// The stream provider for [web.ScreenOrientation] change events.
   @visibleForTesting
@@ -102,17 +96,17 @@ class CameraPlugin extends CameraPlatform {
   Future<List<CameraDescription>> availableCameras() async {
     try {
       final web.MediaDevices mediaDevices = window.navigator.mediaDevices;
-      final List<CameraDescription> cameras = <CameraDescription>[];
+      final cameras = <CameraDescription>[];
 
       // Request video permissions only.
-      final web.MediaStream cameraStream =
-          await _cameraService.getMediaStreamForOptions(const CameraOptions());
+      final web.MediaStream cameraStream = await _cameraService.getMediaStreamForOptions(
+        const CameraOptions(),
+      );
 
       // Release the camera stream used to request video permissions.
-      cameraStream
-          .getVideoTracks()
-          .toDart
-          .forEach((web.MediaStreamTrack videoTrack) => videoTrack.stop());
+      cameraStream.getVideoTracks().toDart.forEach(
+        (web.MediaStreamTrack videoTrack) => videoTrack.stop(),
+      );
 
       // Request available media devices.
       final List<web.MediaDeviceInfo> devices =
@@ -120,31 +114,36 @@ class CameraPlugin extends CameraPlatform {
 
       // Filter video input devices.
       final Iterable<web.MediaDeviceInfo> videoInputDevices = devices
-          .where(
-            (web.MediaDeviceInfo device) =>
-                device.kind == MediaDeviceKind.videoInput,
-          )
-
+          .where((web.MediaDeviceInfo device) => device.kind == MediaDeviceKind.videoInput)
           /// The device id property is currently not supported on Internet Explorer:
           /// https://developer.mozilla.org/en-US/docs/Web/API/MediaDeviceInfo/deviceId#browser_compatibility
           .where((web.MediaDeviceInfo device) => device.deviceId.isNotEmpty);
 
+      // The first error of a video input device that could not be started.
+      CameraWebException? videoInputDeviceException;
+
       // Map video input devices to camera descriptions.
-      for (final web.MediaDeviceInfo videoInputDevice in videoInputDevices) {
+      for (final videoInputDevice in videoInputDevices) {
         // Get the video stream for the current video input device
         // to later use for the available video tracks.
-        final web.MediaStream videoStream =
-            await _getVideoStreamForDevice(videoInputDevice.deviceId);
+        final web.MediaStream videoStream;
+        try {
+          videoStream = await _getVideoStreamForDevice(videoInputDevice.deviceId);
+        } on CameraWebException catch (e) {
+          // Skip a video input device that cannot be started,
+          // e.g. a virtual camera without a video source,
+          // so that the remaining cameras stay available.
+          videoInputDeviceException ??= e;
+          continue;
+        }
 
         // Get all video tracks in the video stream
         // to later extract the lens direction from the first track.
-        final List<web.MediaStreamTrack> videoTracks =
-            videoStream.getVideoTracks().toDart;
+        final List<web.MediaStreamTrack> videoTracks = videoStream.getVideoTracks().toDart;
 
         if (videoTracks.isNotEmpty) {
           // Get the facing mode from the first available video track.
-          final String? facingMode =
-              _cameraService.getFacingModeForVideoTrack(videoTracks.first);
+          final String? facingMode = _cameraService.getFacingModeForVideoTrack(videoTracks.first);
 
           // Get the lens direction based on the facing mode.
           // Fallback to the external lens direction
@@ -162,13 +161,13 @@ class CameraPlugin extends CameraPlatform {
           // https://developer.mozilla.org/en-US/docs/Web/API/MediaDeviceInfo/label
           //
           // Sensor orientation is currently not supported.
-          final CameraDescription camera = CameraDescription(
+          final camera = CameraDescription(
             name: videoInputDevice.label,
             lensDirection: lensDirection,
             sensorOrientation: 0,
           );
 
-          final CameraMetadata cameraMetadata = CameraMetadata(
+          final cameraMetadata = CameraMetadata(
             deviceId: videoInputDevice.deviceId,
             facingMode: facingMode,
           );
@@ -178,13 +177,19 @@ class CameraPlugin extends CameraPlatform {
           camerasMetadata[camera] = cameraMetadata;
 
           // Release the camera stream of the current video input device.
-          for (final web.MediaStreamTrack videoTrack in videoTracks) {
+          for (final videoTrack in videoTracks) {
             videoTrack.stop();
           }
         } else {
           // Ignore as no video tracks exist in the current video input device.
           continue;
         }
+      }
+
+      // Report the error of a video input device that could not be started
+      // if no camera is available.
+      if (cameras.isEmpty && videoInputDeviceException != null) {
+        throw videoInputDeviceException;
       }
 
       return cameras;
@@ -203,13 +208,10 @@ class CameraPlugin extends CameraPlatform {
     CameraDescription cameraDescription,
     ResolutionPreset? resolutionPreset, {
     bool enableAudio = false,
-  }) =>
-      createCameraWithSettings(
-          cameraDescription,
-          MediaSettings(
-            resolutionPreset: resolutionPreset,
-            enableAudio: enableAudio,
-          ));
+  }) => createCameraWithSettings(
+    cameraDescription,
+    MediaSettings(resolutionPreset: resolutionPreset, enableAudio: enableAudio),
+  );
 
   @override
   Future<int> createCameraWithSettings(
@@ -236,24 +238,20 @@ class CameraPlugin extends CameraPlatform {
       // Use the highest resolution possible
       // if the resolution preset is not specified.
       final Size videoSize = _cameraService.mapResolutionPresetToSize(
-          mediaSettings?.resolutionPreset ?? ResolutionPreset.max);
+        mediaSettings?.resolutionPreset ?? ResolutionPreset.max,
+      );
 
       // Create a camera with the given audio and video constraints.
       // Sensor orientation is currently not supported.
-      final Camera camera = Camera(
+      final camera = Camera(
         textureId: textureId,
         cameraService: _cameraService,
         options: CameraOptions(
           audio: AudioConstraints(enabled: mediaSettings?.enableAudio ?? true),
           video: VideoConstraints(
-            facingMode:
-                cameraType != null ? FacingModeConstraint(cameraType) : null,
-            width: VideoSizeConstraint(
-              ideal: videoSize.width.toInt(),
-            ),
-            height: VideoSizeConstraint(
-              ideal: videoSize.height.toInt(),
-            ),
+            facingMode: cameraType != null ? FacingModeConstraint(cameraType) : null,
+            width: VideoSizeConstraint(ideal: videoSize.width.toInt()),
+            height: VideoSizeConstraint(ideal: videoSize.height.toInt()),
             deviceId: cameraMetadata.deviceId,
           ),
         ),
@@ -287,44 +285,37 @@ class CameraPlugin extends CameraPlatform {
       _cameraVideoErrorSubscriptions[cameraId] = videoElementOnErrorProvider
           .forElement(camera.videoElement)
           .listen((web.Event _) {
-        // The Event itself (_) doesn't contain information about the actual error.
-        // We need to look at the HTMLMediaElement.error.
-        // See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/error
-        final web.MediaError error = camera.videoElement.error!;
-        final CameraErrorCode errorCode = CameraErrorCode.fromMediaError(error);
-        final String errorMessage =
-            error.message != '' ? error.message : _kDefaultErrorMessage;
+            // The Event itself (_) doesn't contain information about the actual error.
+            // We need to look at the HTMLMediaElement.error.
+            // See: https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/error
+            final web.MediaError error = camera.videoElement.error!;
+            final CameraErrorCode errorCode = CameraErrorCode.fromMediaError(error);
+            final String errorMessage = error.message != '' ? error.message : _kDefaultErrorMessage;
 
-        cameraEventStreamController.add(
-          CameraErrorEvent(
-            cameraId,
-            'Error code: $errorCode, error message: $errorMessage',
-          ),
-        );
-      });
+            cameraEventStreamController.add(
+              CameraErrorEvent(cameraId, 'Error code: $errorCode, error message: $errorMessage'),
+            );
+          });
 
       // Add camera's video abort events to the camera events stream.
       // The abort event fires when the video element's source has not fully loaded.
       _cameraVideoAbortSubscriptions[cameraId] = videoElementOnAbortProvider
           .forElement(camera.videoElement)
           .listen((web.Event _) {
-        cameraEventStreamController.add(
-          CameraErrorEvent(
-            cameraId,
-            "Error code: ${CameraErrorCode.abort}, error message: The video element's source has not fully loaded.",
-          ),
-        );
-      });
+            cameraEventStreamController.add(
+              CameraErrorEvent(
+                cameraId,
+                "Error code: ${CameraErrorCode.abort}, error message: The video element's source has not fully loaded.",
+              ),
+            );
+          });
 
       await camera.play();
 
       // Add camera's closing events to the camera events stream.
       // The onEnded stream fires when there is no more camera stream data.
-      _cameraEndedSubscriptions[cameraId] =
-          camera.onEnded.listen((web.MediaStreamTrack _) {
-        cameraEventStreamController.add(
-          CameraClosingEvent(cameraId),
-        );
+      _cameraEndedSubscriptions[cameraId] = camera.onEnded.listen((web.MediaStreamTrack _) {
+        cameraEventStreamController.add(CameraClosingEvent(cameraId));
       });
 
       final Size cameraSize = camera.getVideoSize();
@@ -386,32 +377,28 @@ class CameraPlugin extends CameraPlatform {
 
     // Create an initial orientation event that emits the device orientation
     // as soon as subscribed to this stream.
-    final web.Event initialOrientationEvent = web.Event('change');
+    final initialOrientationEvent = web.Event('change');
 
     return orientationOnChangeProvider
         .forTarget(orientation)
         .startWith(initialOrientationEvent)
-        .map(
-      (web.Event _) {
-        final DeviceOrientation deviceOrientation = _cameraService
-            .mapOrientationTypeToDeviceOrientation(orientation.type);
-        return DeviceOrientationChangedEvent(deviceOrientation);
-      },
-    );
+        .map((web.Event _) {
+          final DeviceOrientation deviceOrientation = _cameraService
+              .mapOrientationTypeToDeviceOrientation(orientation.type);
+          return DeviceOrientationChangedEvent(deviceOrientation);
+        });
   }
 
   @override
-  Future<void> lockCaptureOrientation(
-    int cameraId,
-    DeviceOrientation orientation,
-  ) async {
+  Future<void> lockCaptureOrientation(int cameraId, DeviceOrientation orientation) async {
     try {
       final web.ScreenOrientation screenOrientation = window.screen.orientation;
       final web.Element? documentElement = window.document.documentElement;
 
       if (documentElement != null) {
-        final String orientationType =
-            _cameraService.mapDeviceOrientationToOrientationType(orientation);
+        final String orientationType = _cameraService.mapDeviceOrientationToOrientationType(
+          orientation,
+        );
 
         // Full-screen mode may be required to modify the device orientation.
         // See: https://w3c.github.io/screen-orientation/#interaction-with-fullscreen-api
@@ -485,15 +472,15 @@ class CameraPlugin extends CameraPlatform {
       // Add camera's video recording errors to the camera events stream.
       // The error event fires when the video recording is not allowed or an unsupported
       // codec is used.
-      _cameraVideoRecordingErrorSubscriptions[options.cameraId] =
-          camera.onVideoRecordingError.listen((web.ErrorEvent errorEvent) {
-        cameraEventStreamController.add(
-          CameraErrorEvent(
-            options.cameraId,
-            'Error code: ${errorEvent.type}, error message: ${errorEvent.message}.',
-          ),
-        );
-      });
+      _cameraVideoRecordingErrorSubscriptions[options.cameraId] = camera.onVideoRecordingError
+          .listen((web.ErrorEvent errorEvent) {
+            cameraEventStreamController.add(
+              CameraErrorEvent(
+                options.cameraId,
+                'Error code: ${errorEvent.type}, error message: ${errorEvent.message}.',
+              ),
+            );
+          });
 
       return camera.startVideoRecording();
     } on web.DOMException catch (e) {
@@ -507,8 +494,7 @@ class CameraPlugin extends CameraPlatform {
   @override
   Future<XFile> stopVideoRecording(int cameraId) async {
     try {
-      final XFile videoRecording =
-          await getCamera(cameraId).stopVideoRecording();
+      final XFile videoRecording = await getCamera(cameraId).stopVideoRecording();
       await _cameraVideoRecordingErrorSubscriptions[cameraId]?.cancel();
       return videoRecording;
     } on web.DOMException catch (e) {
@@ -634,6 +620,21 @@ class CameraPlugin extends CameraPlatform {
   }
 
   @override
+  Stream<CameraImageData> onStreamedFrameAvailable(
+    int cameraId, {
+    CameraImageStreamOptions? options,
+  }) {
+    try {
+      return getCamera(cameraId).cameraFrameStream(options: options);
+    } on web.DOMException catch (e) {
+      throw PlatformException(code: e.name, message: e.message);
+    } on CameraWebException catch (e) {
+      _addCameraErrorEvent(e);
+      throw PlatformException(code: e.code.toString(), message: e.description);
+    }
+  }
+
+  @override
   Future<void> pausePreview(int cameraId) async {
     try {
       getCamera(cameraId).pause();
@@ -656,9 +657,7 @@ class CameraPlugin extends CameraPlatform {
 
   @override
   Widget buildPreview(int cameraId) {
-    return HtmlElementView(
-      viewType: getCamera(cameraId).getViewType(),
-    );
+    return HtmlElementView(viewType: getCamera(cameraId).getViewType());
   }
 
   @override
@@ -681,13 +680,9 @@ class CameraPlugin extends CameraPlatform {
   }
 
   /// Returns a media video stream for the device with the given [deviceId].
-  Future<web.MediaStream> _getVideoStreamForDevice(
-    String deviceId,
-  ) {
+  Future<web.MediaStream> _getVideoStreamForDevice(String deviceId) {
     // Create camera options with the desired device id.
-    final CameraOptions cameraOptions = CameraOptions(
-      video: VideoConstraints(deviceId: deviceId),
-    );
+    final cameraOptions = CameraOptions(video: VideoConstraints(deviceId: deviceId));
 
     return _cameraService.getMediaStreamForOptions(cameraOptions);
   }
@@ -719,4 +714,7 @@ class CameraPlugin extends CameraPlatform {
       ),
     );
   }
+
+  @override
+  bool supportsImageStreaming() => true;
 }

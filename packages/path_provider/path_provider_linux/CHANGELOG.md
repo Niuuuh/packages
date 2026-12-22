@@ -1,6 +1,12 @@
-## NEXT
+## 2.2.3
 
-* Updates minimum supported SDK version to Flutter 3.22/Dart 3.4.
+* Updates example code to use `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
+## 2.2.2
+
+* Fixes getApplicationId() behavior on Linux when GLib development packages are not installed.
+* Updates minimum supported SDK version to Flutter 3.38/Dart 3.10.
 
 ## 2.2.1
 

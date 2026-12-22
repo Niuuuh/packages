@@ -1,6 +1,17 @@
-## NEXT
+## 2.1.7
 
-* Updates minimum supported SDK version to Flutter 3.22/Dart 3.4.
+* Updates example code to use `material_ui`.
+* Updates minimum supported SDK version to Flutter 3.47/Dart 3.13.
+
+## 2.1.6
+
+* Updates minimum supported SDK version to Flutter 3.38/Dart 3.10.
+* Updates README to reflect currently supported OS versions for the latest
+  versions of the endorsed platform implementations.
+  * Applications built with older versions of Flutter will continue to
+    use compatible versions of the platform implementations.
+* Documents the difference between a `null` return and an `UnsupportedError`
+  from `getDownloadsDirectory`.
 
 ## 2.1.5
 

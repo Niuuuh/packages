@@ -60,7 +60,7 @@ enum SvgPathSegType {
   smoothQuadToAbs,
 
   /// t
-  smoothQuadToRel
+  smoothQuadToRel,
 }
 
 /// Character constants used internally.  Note that this parser does not
@@ -74,13 +74,11 @@ class AsciiConstants {
 
   /// Returns the segment type corresponding to the letter constant [lookahead].
   static SvgPathSegType mapLetterToSegmentType(int lookahead) {
-    return AsciiConstants.letterToSegmentType[lookahead] ??
-        SvgPathSegType.unknown;
+    return AsciiConstants.letterToSegmentType[lookahead] ?? SvgPathSegType.unknown;
   }
 
   /// Map to go from ASCII constant to [SvgPathSegType]
-  static const Map<int, SvgPathSegType> letterToSegmentType =
-      <int, SvgPathSegType>{
+  static const Map<int, SvgPathSegType> letterToSegmentType = <int, SvgPathSegType>{
     upperZ: SvgPathSegType.close,
     lowerZ: SvgPathSegType.close,
     upperM: SvgPathSegType.moveToAbs,

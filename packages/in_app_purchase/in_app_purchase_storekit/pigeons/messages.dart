@@ -1,22 +1,23 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 import 'package:pigeon/pigeon.dart';
 
-@ConfigurePigeon(PigeonOptions(
-  dartOut: 'lib/src/messages.g.dart',
-  dartTestOut: 'test/test_api.g.dart',
-  objcHeaderOut:
-      'darwin/in_app_purchase_storekit/Sources/in_app_purchase_storekit_objc/include/in_app_purchase_storekit_objc/messages.g.h',
-  objcSourceOut:
-      'darwin/in_app_purchase_storekit/Sources/in_app_purchase_storekit_objc/messages.g.m',
-  objcOptions: ObjcOptions(
-    prefix: 'FIA',
-    headerIncludePath: './include/in_app_purchase_storekit_objc/messages.g.h',
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/src/messages.g.dart',
+    objcHeaderOut:
+        'darwin/in_app_purchase_storekit/Sources/in_app_purchase_storekit_objc/include/in_app_purchase_storekit_objc/messages.g.h',
+    objcSourceOut:
+        'darwin/in_app_purchase_storekit/Sources/in_app_purchase_storekit_objc/messages.g.m',
+    objcOptions: ObjcOptions(
+      prefix: 'FIA',
+      headerIncludePath: './include/in_app_purchase_storekit_objc/messages.g.h',
+    ),
+    copyrightHeader: 'pigeons/copyright.txt',
   ),
-  copyrightHeader: 'pigeons/copyright.txt',
-))
+)
 class SKPaymentTransactionMessage {
   SKPaymentTransactionMessage({
     required this.payment,
@@ -92,8 +93,7 @@ class SKPaymentMessage {
 }
 
 class SKErrorMessage {
-  const SKErrorMessage(
-      {required this.code, required this.domain, required this.userInfo});
+  const SKErrorMessage({required this.code, required this.domain, required this.userInfo});
 
   final int code;
   final String domain;
@@ -117,33 +117,33 @@ class SKPaymentDiscountMessage {
 }
 
 class SKStorefrontMessage {
-  const SKStorefrontMessage({
-    required this.countryCode,
-    required this.identifier,
-  });
+  const SKStorefrontMessage({required this.countryCode, required this.identifier});
 
   final String countryCode;
   final String identifier;
 }
 
 class SKProductsResponseMessage {
-  const SKProductsResponseMessage(
-      {required this.products, required this.invalidProductIdentifiers});
+  const SKProductsResponseMessage({
+    required this.products,
+    required this.invalidProductIdentifiers,
+  });
   final List<SKProductMessage>? products;
   final List<String>? invalidProductIdentifiers;
 }
 
 class SKProductMessage {
-  const SKProductMessage(
-      {required this.productIdentifier,
-      required this.localizedTitle,
-      required this.priceLocale,
-      required this.price,
-      this.localizedDescription,
-      this.subscriptionGroupIdentifier,
-      this.subscriptionPeriod,
-      this.introductoryPrice,
-      this.discounts});
+  const SKProductMessage({
+    required this.productIdentifier,
+    required this.localizedTitle,
+    required this.priceLocale,
+    required this.price,
+    this.localizedDescription,
+    this.subscriptionGroupIdentifier,
+    this.subscriptionPeriod,
+    this.introductoryPrice,
+    this.discounts,
+  });
 
   final String productIdentifier;
   final String localizedTitle;
@@ -177,14 +177,15 @@ class SKPriceLocaleMessage {
 }
 
 class SKProductDiscountMessage {
-  const SKProductDiscountMessage(
-      {required this.price,
-      required this.priceLocale,
-      required this.numberOfPeriods,
-      required this.paymentMode,
-      required this.subscriptionPeriod,
-      required this.identifier,
-      required this.type});
+  const SKProductDiscountMessage({
+    required this.price,
+    required this.priceLocale,
+    required this.numberOfPeriods,
+    required this.paymentMode,
+    required this.subscriptionPeriod,
+    required this.identifier,
+    required this.type,
+  });
 
   final String price;
   final SKPriceLocaleMessage priceLocale;
@@ -218,21 +219,15 @@ enum SKProductDiscountPaymentModeMessage {
 }
 
 class SKProductSubscriptionPeriodMessage {
-  SKProductSubscriptionPeriodMessage(
-      {required this.numberOfUnits, required this.unit});
+  SKProductSubscriptionPeriodMessage({required this.numberOfUnits, required this.unit});
 
   final int numberOfUnits;
   final SKSubscriptionPeriodUnitMessage unit;
 }
 
-enum SKSubscriptionPeriodUnitMessage {
-  day,
-  week,
-  month,
-  year,
-}
+enum SKSubscriptionPeriodUnitMessage { day, week, month, year }
 
-@HostApi(dartHostTestHandler: 'TestInAppPurchaseApi')
+@HostApi()
 abstract class InAppPurchaseAPI {
   /// Returns if the current device is able to make payments
   bool canMakePayments();
@@ -244,8 +239,7 @@ abstract class InAppPurchaseAPI {
   void addPayment(Map<String, Object?> paymentMap);
 
   @async
-  SKProductsResponseMessage startProductRequest(
-      List<String> productIdentifiers);
+  SKProductsResponseMessage startProductRequest(List<String> productIdentifiers);
 
   void finishTransaction(Map<String, Object?> finishMap);
 

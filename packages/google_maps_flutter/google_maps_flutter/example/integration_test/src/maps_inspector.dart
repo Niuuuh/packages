@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -23,9 +23,12 @@ const CameraPosition _kTestCameraPosition = CameraPosition(
   tilt: 1.0,
 );
 final LatLngBounds _testCameraBounds = LatLngBounds(
-    northeast: const LatLng(50, -65), southwest: const LatLng(28.5, -123));
-final ValueVariant<CameraUpdateType> _cameraUpdateTypeVariants =
-    ValueVariant<CameraUpdateType>(CameraUpdateType.values.toSet());
+  northeast: const LatLng(50, -65),
+  southwest: const LatLng(28.5, -123),
+);
+final ValueVariant<CameraUpdateType> _cameraUpdateTypeVariants = ValueVariant<CameraUpdateType>(
+  CameraUpdateType.values.toSet(),
+);
 
 /// Integration Tests that use the [GoogleMapsInspectorPlatform].
 void main() {
@@ -36,12 +39,11 @@ void main() {
 void runTests() {
   GoogleMapsFlutterPlatform.instance.enableDebugInspection();
 
-  final GoogleMapsInspectorPlatform inspector =
-      GoogleMapsInspectorPlatform.instance!;
+  final GoogleMapsInspectorPlatform inspector = GoogleMapsInspectorPlatform.instance!;
 
   testWidgets('testCompassToggle', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
     await pumpMap(
       tester,
       GoogleMap(
@@ -75,7 +77,7 @@ void runTests() {
 
   testWidgets('testMapToolbarToggle', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -120,11 +122,10 @@ void runTests() {
     //
     // Thus we test iOS and Android a little differently here.
     final Key key = GlobalKey();
-    final Completer<GoogleMapController> controllerCompleter =
-        Completer<GoogleMapController>();
+    final controllerCompleter = Completer<GoogleMapController>();
 
-    const MinMaxZoomPreference initialZoomLevel = MinMaxZoomPreference(4, 8);
-    const MinMaxZoomPreference finalZoomLevel = MinMaxZoomPreference(6, 10);
+    const initialZoomLevel = MinMaxZoomPreference(4, 8);
+    const finalZoomLevel = MinMaxZoomPreference(6, 10);
 
     await pumpMap(
       tester,
@@ -141,8 +142,9 @@ void runTests() {
     final GoogleMapController controller = await controllerCompleter.future;
 
     if (isIOS) {
-      final MinMaxZoomPreference zoomLevel =
-          await inspector.getMinMaxZoomLevels(mapId: controller.mapId);
+      final MinMaxZoomPreference zoomLevel = await inspector.getMinMaxZoomLevels(
+        mapId: controller.mapId,
+      );
       expect(zoomLevel, equals(initialZoomLevel));
     } else if (isAndroid) {
       await controller.moveCamera(CameraUpdate.zoomTo(15));
@@ -169,8 +171,9 @@ void runTests() {
     );
 
     if (isIOS) {
-      final MinMaxZoomPreference zoomLevel =
-          await inspector.getMinMaxZoomLevels(mapId: controller.mapId);
+      final MinMaxZoomPreference zoomLevel = await inspector.getMinMaxZoomLevels(
+        mapId: controller.mapId,
+      );
       expect(zoomLevel, equals(finalZoomLevel));
     } else {
       await controller.moveCamera(CameraUpdate.zoomTo(15));
@@ -187,7 +190,7 @@ void runTests() {
 
   testWidgets('testZoomGesturesEnabled', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -202,8 +205,7 @@ void runTests() {
     );
     final int mapId = await mapIdCompleter.future;
 
-    bool zoomGesturesEnabled =
-        await inspector.areZoomGesturesEnabled(mapId: mapId);
+    bool zoomGesturesEnabled = await inspector.areZoomGesturesEnabled(mapId: mapId);
     expect(zoomGesturesEnabled, false);
 
     await pumpMap(
@@ -223,7 +225,7 @@ void runTests() {
 
   testWidgets('testZoomControlsEnabled', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -237,8 +239,7 @@ void runTests() {
     );
     final int mapId = await mapIdCompleter.future;
 
-    bool zoomControlsEnabled =
-        await inspector.areZoomControlsEnabled(mapId: mapId);
+    bool zoomControlsEnabled = await inspector.areZoomControlsEnabled(mapId: mapId);
     expect(zoomControlsEnabled, !isIOS);
 
     /// Zoom Controls functionality is not available on iOS at the moment.
@@ -255,15 +256,14 @@ void runTests() {
         ),
       );
 
-      zoomControlsEnabled =
-          await inspector.areZoomControlsEnabled(mapId: mapId);
+      zoomControlsEnabled = await inspector.areZoomControlsEnabled(mapId: mapId);
       expect(zoomControlsEnabled, false);
     }
   });
 
   testWidgets('testLiteModeEnabled', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -298,7 +298,7 @@ void runTests() {
 
   testWidgets('testRotateGesturesEnabled', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -313,8 +313,7 @@ void runTests() {
     );
     final int mapId = await mapIdCompleter.future;
 
-    bool rotateGesturesEnabled =
-        await inspector.areRotateGesturesEnabled(mapId: mapId);
+    bool rotateGesturesEnabled = await inspector.areRotateGesturesEnabled(mapId: mapId);
     expect(rotateGesturesEnabled, false);
 
     await pumpMap(
@@ -328,14 +327,13 @@ void runTests() {
       ),
     );
 
-    rotateGesturesEnabled =
-        await inspector.areRotateGesturesEnabled(mapId: mapId);
+    rotateGesturesEnabled = await inspector.areRotateGesturesEnabled(mapId: mapId);
     expect(rotateGesturesEnabled, !isWeb);
   });
 
   testWidgets('testTiltGesturesEnabled', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -350,8 +348,7 @@ void runTests() {
     );
     final int mapId = await mapIdCompleter.future;
 
-    bool tiltGesturesEnabled =
-        await inspector.areTiltGesturesEnabled(mapId: mapId);
+    bool tiltGesturesEnabled = await inspector.areTiltGesturesEnabled(mapId: mapId);
     expect(tiltGesturesEnabled, false);
 
     await pumpMap(
@@ -371,7 +368,7 @@ void runTests() {
 
   testWidgets('testScrollGesturesEnabled', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -386,8 +383,7 @@ void runTests() {
     );
     final int mapId = await mapIdCompleter.future;
 
-    bool scrollGesturesEnabled =
-        await inspector.areScrollGesturesEnabled(mapId: mapId);
+    bool scrollGesturesEnabled = await inspector.areScrollGesturesEnabled(mapId: mapId);
     expect(scrollGesturesEnabled, false);
 
     await pumpMap(
@@ -401,14 +397,13 @@ void runTests() {
       ),
     );
 
-    scrollGesturesEnabled =
-        await inspector.areScrollGesturesEnabled(mapId: mapId);
+    scrollGesturesEnabled = await inspector.areScrollGesturesEnabled(mapId: mapId);
     expect(scrollGesturesEnabled, true);
   });
 
   testWidgets('testTraffic', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -443,7 +438,7 @@ void runTests() {
 
   testWidgets('testBuildings', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    final Completer<int> mapIdCompleter = Completer<int>();
+    final mapIdCompleter = Completer<int>();
 
     await pumpMap(
       tester,
@@ -457,8 +452,7 @@ void runTests() {
     );
     final int mapId = await mapIdCompleter.future;
 
-    final bool isBuildingsEnabled =
-        await inspector.areBuildingsEnabled(mapId: mapId);
+    final bool isBuildingsEnabled = await inspector.areBuildingsEnabled(mapId: mapId);
     expect(isBuildingsEnabled, !isWeb);
   });
 
@@ -467,7 +461,7 @@ void runTests() {
   group('MyLocationButton', () {
     testWidgets('testMyLocationButtonToggle', (WidgetTester tester) async {
       final Key key = GlobalKey();
-      final Completer<int> mapIdCompleter = Completer<int>();
+      final mapIdCompleter = Completer<int>();
 
       await pumpMap(
         tester,
@@ -481,8 +475,7 @@ void runTests() {
       );
       final int mapId = await mapIdCompleter.future;
 
-      bool myLocationButtonEnabled =
-          await inspector.isMyLocationButtonEnabled(mapId: mapId);
+      bool myLocationButtonEnabled = await inspector.isMyLocationButtonEnabled(mapId: mapId);
       expect(myLocationButtonEnabled, true);
 
       await pumpMap(
@@ -497,15 +490,13 @@ void runTests() {
         ),
       );
 
-      myLocationButtonEnabled =
-          await inspector.isMyLocationButtonEnabled(mapId: mapId);
+      myLocationButtonEnabled = await inspector.isMyLocationButtonEnabled(mapId: mapId);
       expect(myLocationButtonEnabled, false);
     });
 
-    testWidgets('testMyLocationButton initial value false',
-        (WidgetTester tester) async {
+    testWidgets('testMyLocationButton initial value false', (WidgetTester tester) async {
       final Key key = GlobalKey();
-      final Completer<int> mapIdCompleter = Completer<int>();
+      final mapIdCompleter = Completer<int>();
 
       await pumpMap(
         tester,
@@ -520,15 +511,13 @@ void runTests() {
       );
       final int mapId = await mapIdCompleter.future;
 
-      final bool myLocationButtonEnabled =
-          await inspector.isMyLocationButtonEnabled(mapId: mapId);
+      final bool myLocationButtonEnabled = await inspector.isMyLocationButtonEnabled(mapId: mapId);
       expect(myLocationButtonEnabled, false);
     });
 
-    testWidgets('testMyLocationButton initial value true',
-        (WidgetTester tester) async {
+    testWidgets('testMyLocationButton initial value true', (WidgetTester tester) async {
       final Key key = GlobalKey();
-      final Completer<int> mapIdCompleter = Completer<int>();
+      final mapIdCompleter = Completer<int>();
 
       await pumpMap(
         tester,
@@ -542,42 +531,37 @@ void runTests() {
       );
       final int mapId = await mapIdCompleter.future;
 
-      final bool myLocationButtonEnabled =
-          await inspector.isMyLocationButtonEnabled(mapId: mapId);
+      final bool myLocationButtonEnabled = await inspector.isMyLocationButtonEnabled(mapId: mapId);
       expect(myLocationButtonEnabled, true);
     });
   }, skip: !isIOS);
 
   testWidgets('marker clustering', (WidgetTester tester) async {
     final Key key = GlobalKey();
-    const int clusterManagersAmount = 2;
-    const int markersPerClusterManager = 5;
-    final Map<MarkerId, Marker> markers = <MarkerId, Marker>{};
-    final Set<ClusterManager> clusterManagers = <ClusterManager>{};
+    const clusterManagersAmount = 2;
+    const markersPerClusterManager = 5;
+    final markers = <MarkerId, Marker>{};
+    final clusterManagers = <ClusterManager>{};
 
-    for (int i = 0; i < clusterManagersAmount; i++) {
-      final ClusterManagerId clusterManagerId =
-          ClusterManagerId('cluster_manager_$i');
-      final ClusterManager clusterManager =
-          ClusterManager(clusterManagerId: clusterManagerId);
+    for (var i = 0; i < clusterManagersAmount; i++) {
+      final clusterManagerId = ClusterManagerId('cluster_manager_$i');
+      final clusterManager = ClusterManager(clusterManagerId: clusterManagerId);
       clusterManagers.add(clusterManager);
     }
 
-    for (final ClusterManager cm in clusterManagers) {
-      for (int i = 0; i < markersPerClusterManager; i++) {
-        final MarkerId markerId =
-            MarkerId('${cm.clusterManagerId.value}_marker_$i');
-        final Marker marker = Marker(
-            markerId: markerId,
-            clusterManagerId: cm.clusterManagerId,
-            position: LatLng(
-                kInitialMapCenter.latitude + i, kInitialMapCenter.longitude));
+    for (final cm in clusterManagers) {
+      for (var i = 0; i < markersPerClusterManager; i++) {
+        final markerId = MarkerId('${cm.clusterManagerId.value}_marker_$i');
+        final marker = Marker(
+          markerId: markerId,
+          clusterManagerId: cm.clusterManagerId,
+          position: LatLng(kInitialMapCenter.latitude + i, kInitialMapCenter.longitude),
+        );
         markers[markerId] = marker;
       }
     }
 
-    final Completer<GoogleMapController> controllerCompleter =
-        Completer<GoogleMapController>();
+    final controllerCompleter = Completer<GoogleMapController>();
 
     await pumpMap(
       tester,
@@ -594,12 +578,13 @@ void runTests() {
 
     final GoogleMapController controller = await controllerCompleter.future;
 
-    final GoogleMapsInspectorPlatform inspector =
-        GoogleMapsInspectorPlatform.instance!;
+    final GoogleMapsInspectorPlatform inspector = GoogleMapsInspectorPlatform.instance!;
 
-    for (final ClusterManager cm in clusterManagers) {
+    for (final cm in clusterManagers) {
       final List<Cluster> clusters = await inspector.getClusters(
-          mapId: controller.mapId, clusterManagerId: cm.clusterManagerId);
+        mapId: controller.mapId,
+        clusterManagerId: cm.clusterManagerId,
+      );
       final int markersAmountForClusterManager = clusters
           .map<int>((Cluster cluster) => cluster.count)
           .reduce((int value, int element) => value + element);
@@ -614,15 +599,18 @@ void runTests() {
     await pumpMap(
       tester,
       GoogleMap(
-          key: key,
-          initialCameraPosition: kInitialCameraPosition,
-          clusterManagers: clusterManagers,
-          markers: Set<Marker>.of(markers.values)),
+        key: key,
+        initialCameraPosition: kInitialCameraPosition,
+        clusterManagers: clusterManagers,
+        markers: Set<Marker>.of(markers.values),
+      ),
     );
 
-    for (final ClusterManager cm in clusterManagers) {
+    for (final cm in clusterManagers) {
       final List<Cluster> clusters = await inspector.getClusters(
-          mapId: controller.mapId, clusterManagerId: cm.clusterManagerId);
+        mapId: controller.mapId,
+        clusterManagerId: cm.clusterManagerId,
+      );
       expect(clusters.length, 0);
     }
   });
@@ -631,30 +619,29 @@ void runTests() {
     'testAnimateCameraWithoutDuration',
     (WidgetTester tester) async {
       final Key key = GlobalKey();
-      final Completer<GoogleMapController> controllerCompleter =
-          Completer<GoogleMapController>();
-      final GoogleMapsInspectorPlatform inspector =
-          GoogleMapsInspectorPlatform.instance!;
+      final controllerCompleter = Completer<GoogleMapController>();
+      final GoogleMapsInspectorPlatform inspector = GoogleMapsInspectorPlatform.instance!;
 
       /// Completer to track when the camera has come to rest.
       Completer<void>? cameraIdleCompleter;
 
-      await tester.pumpWidget(Directionality(
-        textDirection: TextDirection.ltr,
-        child: GoogleMap(
-          key: key,
-          initialCameraPosition: kInitialCameraPosition,
-          onCameraIdle: () {
-            if (cameraIdleCompleter != null &&
-                !cameraIdleCompleter.isCompleted) {
-              cameraIdleCompleter.complete();
-            }
-          },
-          onMapCreated: (GoogleMapController controller) {
-            controllerCompleter.complete(controller);
-          },
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GoogleMap(
+            key: key,
+            initialCameraPosition: kInitialCameraPosition,
+            onCameraIdle: () {
+              if (cameraIdleCompleter != null && !cameraIdleCompleter.isCompleted) {
+                cameraIdleCompleter.complete();
+              }
+            },
+            onMapCreated: (GoogleMapController controller) {
+              controllerCompleter.complete(controller);
+            },
+          ),
         ),
-      ));
+      );
 
       final GoogleMapController controller = await controllerCompleter.future;
 
@@ -668,8 +655,9 @@ void runTests() {
       // Create completer for camera idle event.
       cameraIdleCompleter = Completer<void>();
 
-      final CameraUpdate cameraUpdate =
-          _getCameraUpdateForType(_cameraUpdateTypeVariants.currentValue!);
+      final CameraUpdate cameraUpdate = _getCameraUpdateForType(
+        _cameraUpdateTypeVariants.currentValue!,
+      );
       await controller.animateCamera(cameraUpdate);
 
       // If platform supportes getting camera position, check that the camera
@@ -679,15 +667,15 @@ void runTests() {
         // Immediately after calling animateCamera, check that the camera hasn't
         // reached its final position. This relies on the assumption that the
         // camera move is animated and won't complete instantly.
-        beforeFinishedPosition =
-            await inspector.getCameraPosition(mapId: controller.mapId);
+        beforeFinishedPosition = await inspector.getCameraPosition(mapId: controller.mapId);
 
         await _checkCameraUpdateByType(
-            _cameraUpdateTypeVariants.currentValue!,
-            beforeFinishedPosition,
-            null,
-            controller,
-            (Matcher matcher) => isNot(matcher));
+          _cameraUpdateTypeVariants.currentValue!,
+          beforeFinishedPosition,
+          null,
+          controller,
+          (Matcher matcher) => isNot(matcher),
+        );
       }
 
       // Wait for the animation to complete (onCameraIdle).
@@ -698,20 +686,25 @@ void runTests() {
       // has moved as expected.
       if (inspector.supportsGettingGameraPosition()) {
         // After onCameraIdle event, the camera should be at the final position.
-        final CameraPosition afterFinishedPosition =
-            await inspector.getCameraPosition(mapId: controller.mapId);
+        final CameraPosition afterFinishedPosition = await inspector.getCameraPosition(
+          mapId: controller.mapId,
+        );
         await _checkCameraUpdateByType(
-            _cameraUpdateTypeVariants.currentValue!,
-            afterFinishedPosition,
-            beforeFinishedPosition,
-            controller,
-            (Matcher matcher) => matcher);
+          _cameraUpdateTypeVariants.currentValue!,
+          afterFinishedPosition,
+          beforeFinishedPosition,
+          controller,
+          (Matcher matcher) => matcher,
+        );
       }
     },
     variant: _cameraUpdateTypeVariants,
     // TODO(stuartmorgan): Remove skip for Android platform once Maps API key is
     // available for LUCI, https://github.com/flutter/flutter/issues/131071
-    skip: isAndroid,
+    skip:
+        isAndroid ||
+        // Hanging in CI, https://github.com/flutter/flutter/issues/166139
+        isIOS,
   );
 
   /// Tests animating the camera with specified durations to verify timing
@@ -727,16 +720,14 @@ void runTests() {
     'testAnimateCameraWithDuration',
     (WidgetTester tester) async {
       final Key key = GlobalKey();
-      final Completer<GoogleMapController> controllerCompleter =
-          Completer<GoogleMapController>();
-      final GoogleMapsInspectorPlatform inspector =
-          GoogleMapsInspectorPlatform.instance!;
+      final controllerCompleter = Completer<GoogleMapController>();
+      final GoogleMapsInspectorPlatform inspector = GoogleMapsInspectorPlatform.instance!;
 
       /// Completer to track when the camera has come to rest.
       Completer<void>? cameraIdleCompleter;
 
-      const int shortCameraAnimationDurationMS = 200;
-      const int longCameraAnimationDurationMS = 1000;
+      const shortCameraAnimationDurationMS = 200;
+      const longCameraAnimationDurationMS = 1000;
 
       /// Calculate the midpoint duration of the animation test, which will
       /// serve as a reference to verify that animations complete more quickly
@@ -745,25 +736,26 @@ void runTests() {
           (shortCameraAnimationDurationMS + longCameraAnimationDurationMS) ~/ 2;
 
       // Stopwatch to measure the time taken for the animation to complete.
-      final Stopwatch stopwatch = Stopwatch();
+      final stopwatch = Stopwatch();
 
-      await tester.pumpWidget(Directionality(
-        textDirection: TextDirection.ltr,
-        child: GoogleMap(
-          key: key,
-          initialCameraPosition: kInitialCameraPosition,
-          onCameraIdle: () {
-            if (cameraIdleCompleter != null &&
-                !cameraIdleCompleter.isCompleted) {
-              stopwatch.stop();
-              cameraIdleCompleter.complete();
-            }
-          },
-          onMapCreated: (GoogleMapController controller) {
-            controllerCompleter.complete(controller);
-          },
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GoogleMap(
+            key: key,
+            initialCameraPosition: kInitialCameraPosition,
+            onCameraIdle: () {
+              if (cameraIdleCompleter != null && !cameraIdleCompleter.isCompleted) {
+                stopwatch.stop();
+                cameraIdleCompleter.complete();
+              }
+            },
+            onMapCreated: (GoogleMapController controller) {
+              controllerCompleter.complete(controller);
+            },
+          ),
         ),
-      ));
+      );
 
       final GoogleMapController controller = await controllerCompleter.future;
 
@@ -783,8 +775,9 @@ void runTests() {
       stopwatch.start();
 
       // First phase with shorter animation duration.
-      final CameraUpdate cameraUpdateShort =
-          _getCameraUpdateForType(_cameraUpdateTypeVariants.currentValue!);
+      final CameraUpdate cameraUpdateShort = _getCameraUpdateForType(
+        _cameraUpdateTypeVariants.currentValue!,
+      );
       await controller.animateCamera(
         cameraUpdateShort,
         duration: const Duration(milliseconds: shortCameraAnimationDurationMS),
@@ -796,12 +789,10 @@ void runTests() {
 
       // For short animation duration, check that the animation is completed
       // faster than the midpoint benchmark.
-      expect(stopwatch.elapsedMilliseconds,
-          lessThan(animationDurationMiddlePoint));
+      expect(stopwatch.elapsedMilliseconds, lessThan(animationDurationMiddlePoint));
 
       // Reset camera to initial position before testing long duration.
-      await controller
-          .moveCamera(CameraUpdate.newCameraPosition(kInitialCameraPosition));
+      await controller.moveCamera(CameraUpdate.newCameraPosition(kInitialCameraPosition));
       await tester.pumpAndSettle();
 
       // Create completer for camera idle event.
@@ -813,8 +804,9 @@ void runTests() {
       stopwatch.start();
 
       // Second phase with longer animation duration.
-      final CameraUpdate cameraUpdateLong =
-          _getCameraUpdateForType(_cameraUpdateTypeVariants.currentValue!);
+      final CameraUpdate cameraUpdateLong = _getCameraUpdateForType(
+        _cameraUpdateTypeVariants.currentValue!,
+      );
       await controller.animateCamera(
         cameraUpdateLong,
         duration: const Duration(milliseconds: longCameraAnimationDurationMS),
@@ -827,15 +819,15 @@ void runTests() {
         // Immediately after calling animateCamera, check that the camera hasn't
         // reached its final position. This relies on the assumption that the
         // camera move is animated and won't complete instantly.
-        beforeFinishedPosition =
-            await inspector.getCameraPosition(mapId: controller.mapId);
+        beforeFinishedPosition = await inspector.getCameraPosition(mapId: controller.mapId);
 
         await _checkCameraUpdateByType(
-            _cameraUpdateTypeVariants.currentValue!,
-            beforeFinishedPosition,
-            null,
-            controller,
-            (Matcher matcher) => isNot(matcher));
+          _cameraUpdateTypeVariants.currentValue!,
+          beforeFinishedPosition,
+          null,
+          controller,
+          (Matcher matcher) => isNot(matcher),
+        );
       }
 
       // Wait for the animation to complete (onCameraIdle).
@@ -844,34 +836,38 @@ void runTests() {
 
       // For longer animation duration, check that the animation is completed
       // slower than the midpoint benchmark.
-      expect(stopwatch.elapsedMilliseconds,
-          greaterThan(animationDurationMiddlePoint));
+      expect(stopwatch.elapsedMilliseconds, greaterThan(animationDurationMiddlePoint));
 
       // If platform supportes getting camera position, check that the camera
       // has moved as expected.
       if (inspector.supportsGettingGameraPosition()) {
         // Camera should be at the final position.
-        final CameraPosition afterFinishedPosition =
-            await inspector.getCameraPosition(mapId: controller.mapId);
+        final CameraPosition afterFinishedPosition = await inspector.getCameraPosition(
+          mapId: controller.mapId,
+        );
         await _checkCameraUpdateByType(
-            _cameraUpdateTypeVariants.currentValue!,
-            afterFinishedPosition,
-            beforeFinishedPosition,
-            controller,
-            (Matcher matcher) => matcher);
+          _cameraUpdateTypeVariants.currentValue!,
+          afterFinishedPosition,
+          beforeFinishedPosition,
+          controller,
+          (Matcher matcher) => matcher,
+        );
       }
     },
     variant: _cameraUpdateTypeVariants,
     // TODO(jokerttu): Remove skip once the web implementation is available,
     // https://github.com/flutter/flutter/issues/159265
-    // TODO(stuartmorgan): Remove skip for Android platform once Maps API key is
-    // available for LUCI, https://github.com/flutter/flutter/issues/131071
-    skip: kIsWeb || isAndroid,
+    skip:
+        kIsWeb ||
+        // TODO(stuartmorgan): Remove skip for Android platform once Maps API key is
+        // available for LUCI, https://github.com/flutter/flutter/issues/131071
+        isAndroid ||
+        // Hanging in CI, https://github.com/flutter/flutter/issues/166139
+        isIOS,
   );
 }
 
-Marker _copyMarkerWithClusterManagerId(
-    Marker marker, ClusterManagerId? clusterManagerId) {
+Marker _copyMarkerWithClusterManagerId(Marker marker, ClusterManagerId? clusterManagerId) {
   return Marker(
     markerId: marker.markerId,
     alpha: marker.alpha,
@@ -884,7 +880,7 @@ Marker _copyMarkerWithClusterManagerId(
     position: marker.position,
     rotation: marker.rotation,
     visible: marker.visible,
-    zIndex: marker.zIndex,
+    zIndexInt: marker.zIndexInt,
     onTap: marker.onTap,
     onDragStart: marker.onDragStart,
     onDrag: marker.onDrag,
@@ -895,16 +891,15 @@ Marker _copyMarkerWithClusterManagerId(
 
 CameraUpdate _getCameraUpdateForType(CameraUpdateType type) {
   return switch (type) {
-    CameraUpdateType.newCameraPosition =>
-      CameraUpdate.newCameraPosition(_kTestCameraPosition),
+    CameraUpdateType.newCameraPosition => CameraUpdate.newCameraPosition(_kTestCameraPosition),
     CameraUpdateType.newLatLng => CameraUpdate.newLatLng(_kTestMapCenter),
-    CameraUpdateType.newLatLngBounds =>
-      CameraUpdate.newLatLngBounds(_testCameraBounds, 0),
-    CameraUpdateType.newLatLngZoom =>
-      CameraUpdate.newLatLngZoom(_kTestMapCenter, _kTestCameraZoomLevel),
+    CameraUpdateType.newLatLngBounds => CameraUpdate.newLatLngBounds(_testCameraBounds, 0),
+    CameraUpdateType.newLatLngZoom => CameraUpdate.newLatLngZoom(
+      _kTestMapCenter,
+      _kTestCameraZoomLevel,
+    ),
     CameraUpdateType.scrollBy => CameraUpdate.scrollBy(10, 10),
-    CameraUpdateType.zoomBy =>
-      CameraUpdate.zoomBy(_kTestZoomByAmount, const Offset(1, 1)),
+    CameraUpdateType.zoomBy => CameraUpdate.zoomBy(_kTestZoomByAmount, const Offset(1, 1)),
     CameraUpdateType.zoomTo => CameraUpdate.zoomTo(_kTestCameraZoomLevel),
     CameraUpdateType.zoomIn => CameraUpdate.zoomIn(),
     CameraUpdateType.zoomOut => CameraUpdate.zoomOut(),
@@ -920,56 +915,58 @@ Future<void> _checkCameraUpdateByType(
 ) async {
   // As the target might differ a bit from the expected target, a threshold is
   // used.
-  const double latLngThreshold = 0.05;
+  const latLngThreshold = 0.05;
 
   switch (type) {
     case CameraUpdateType.newCameraPosition:
-      expect(currentPosition.bearing,
-          wrapMatcher(equals(_kTestCameraPosition.bearing)));
+      expect(currentPosition.bearing, wrapMatcher(equals(_kTestCameraPosition.bearing)));
+      expect(currentPosition.zoom, wrapMatcher(equals(_kTestCameraPosition.zoom)));
+      expect(currentPosition.tilt, wrapMatcher(equals(_kTestCameraPosition.tilt)));
       expect(
-          currentPosition.zoom, wrapMatcher(equals(_kTestCameraPosition.zoom)));
+        currentPosition.target.latitude,
+        wrapMatcher(closeTo(_kTestCameraPosition.target.latitude, latLngThreshold)),
+      );
       expect(
-          currentPosition.tilt, wrapMatcher(equals(_kTestCameraPosition.tilt)));
-      expect(
-          currentPosition.target.latitude,
-          wrapMatcher(
-              closeTo(_kTestCameraPosition.target.latitude, latLngThreshold)));
-      expect(
-          currentPosition.target.longitude,
-          wrapMatcher(
-              closeTo(_kTestCameraPosition.target.longitude, latLngThreshold)));
+        currentPosition.target.longitude,
+        wrapMatcher(closeTo(_kTestCameraPosition.target.longitude, latLngThreshold)),
+      );
     case CameraUpdateType.newLatLng:
-      expect(currentPosition.target.latitude,
-          wrapMatcher(closeTo(_kTestMapCenter.latitude, latLngThreshold)));
-      expect(currentPosition.target.longitude,
-          wrapMatcher(closeTo(_kTestMapCenter.longitude, latLngThreshold)));
+      expect(
+        currentPosition.target.latitude,
+        wrapMatcher(closeTo(_kTestMapCenter.latitude, latLngThreshold)),
+      );
+      expect(
+        currentPosition.target.longitude,
+        wrapMatcher(closeTo(_kTestMapCenter.longitude, latLngThreshold)),
+      );
     case CameraUpdateType.newLatLngBounds:
       final LatLngBounds bounds = await controller.getVisibleRegion();
       expect(
-          bounds.northeast.longitude,
-          wrapMatcher(
-              closeTo(_testCameraBounds.northeast.longitude, latLngThreshold)));
+        bounds.northeast.longitude,
+        wrapMatcher(closeTo(_testCameraBounds.northeast.longitude, latLngThreshold)),
+      );
       expect(
-          bounds.southwest.longitude,
-          wrapMatcher(
-              closeTo(_testCameraBounds.southwest.longitude, latLngThreshold)));
+        bounds.southwest.longitude,
+        wrapMatcher(closeTo(_testCameraBounds.southwest.longitude, latLngThreshold)),
+      );
     case CameraUpdateType.newLatLngZoom:
-      expect(currentPosition.target.latitude,
-          wrapMatcher(closeTo(_kTestMapCenter.latitude, latLngThreshold)));
-      expect(currentPosition.target.longitude,
-          wrapMatcher(closeTo(_kTestMapCenter.longitude, latLngThreshold)));
+      expect(
+        currentPosition.target.latitude,
+        wrapMatcher(closeTo(_kTestMapCenter.latitude, latLngThreshold)),
+      );
+      expect(
+        currentPosition.target.longitude,
+        wrapMatcher(closeTo(_kTestMapCenter.longitude, latLngThreshold)),
+      );
       expect(currentPosition.zoom, wrapMatcher(equals(_kTestCameraZoomLevel)));
     case CameraUpdateType.scrollBy:
       // For scrollBy, just check that the location has changed.
       if (oldPosition != null) {
-        expect(currentPosition.target.latitude,
-            isNot(equals(oldPosition.target.latitude)));
-        expect(currentPosition.target.longitude,
-            isNot(equals(oldPosition.target.longitude)));
+        expect(currentPosition.target.latitude, isNot(equals(oldPosition.target.latitude)));
+        expect(currentPosition.target.longitude, isNot(equals(oldPosition.target.longitude)));
       }
     case CameraUpdateType.zoomBy:
-      expect(currentPosition.zoom,
-          wrapMatcher(equals(kInitialZoomLevel + _kTestZoomByAmount)));
+      expect(currentPosition.zoom, wrapMatcher(equals(kInitialZoomLevel + _kTestZoomByAmount)));
     case CameraUpdateType.zoomTo:
       expect(currentPosition.zoom, wrapMatcher(equals(_kTestCameraZoomLevel)));
     case CameraUpdateType.zoomIn:

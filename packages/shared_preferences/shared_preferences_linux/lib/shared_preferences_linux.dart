@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -48,27 +48,18 @@ class SharedPreferencesLinux extends SharedPreferencesStorePlatform {
   /// Checks for cached preferences and returns them or loads preferences from
   /// file and returns and caches them.
   Future<Map<String, Object>> _readPreferences() async {
-    _cachedPreferences ??= await _reload(
-      _defaultFileName,
-      fs: fs,
-      pathProvider: pathProvider,
-    );
+    _cachedPreferences ??= await _reload(_defaultFileName, fs: fs, pathProvider: pathProvider);
     return _cachedPreferences!;
   }
 
   @override
   Future<bool> clear() async {
-    return clearWithParameters(
-      ClearParameters(
-        filter: PreferencesFilter(prefix: _defaultPrefix),
-      ),
-    );
+    return clearWithParameters(ClearParameters(filter: PreferencesFilter(prefix: _defaultPrefix)));
   }
 
   @override
   Future<bool> clearWithPrefix(String prefix) async {
-    return clearWithParameters(
-        ClearParameters(filter: PreferencesFilter(prefix: prefix)));
+    return clearWithParameters(ClearParameters(filter: PreferencesFilter(prefix: prefix)));
   }
 
   @override
@@ -76,40 +67,34 @@ class SharedPreferencesLinux extends SharedPreferencesStorePlatform {
     final PreferencesFilter filter = parameters.filter;
 
     final Map<String, Object> preferences = await _readPreferences();
-    preferences.removeWhere((String key, _) =>
-        key.startsWith(filter.prefix) &&
-        (filter.allowList == null || filter.allowList!.contains(key)));
-    return _writePreferences(
-      preferences,
-      _defaultFileName,
-      fs: fs,
-      pathProvider: pathProvider,
+    preferences.removeWhere(
+      (String key, _) =>
+          key.startsWith(filter.prefix) &&
+          (filter.allowList == null || filter.allowList!.contains(key)),
     );
+    return _writePreferences(preferences, _defaultFileName, fs: fs, pathProvider: pathProvider);
   }
 
   @override
   Future<Map<String, Object>> getAll() async {
     return getAllWithParameters(
-      GetAllParameters(
-        filter: PreferencesFilter(prefix: _defaultPrefix),
-      ),
+      GetAllParameters(filter: PreferencesFilter(prefix: _defaultPrefix)),
     );
   }
 
   @override
   Future<Map<String, Object>> getAllWithPrefix(String prefix) async {
-    return getAllWithParameters(
-        GetAllParameters(filter: PreferencesFilter(prefix: prefix)));
+    return getAllWithParameters(GetAllParameters(filter: PreferencesFilter(prefix: prefix)));
   }
 
   @override
-  Future<Map<String, Object>> getAllWithParameters(
-      GetAllParameters parameters) async {
+  Future<Map<String, Object>> getAllWithParameters(GetAllParameters parameters) async {
     final PreferencesFilter filter = parameters.filter;
-    final Map<String, Object> withPrefix =
-        Map<String, Object>.from(await _readPreferences());
-    withPrefix.removeWhere((String key, _) => !(key.startsWith(filter.prefix) &&
-        (filter.allowList?.contains(key) ?? true)));
+    final withPrefix = Map<String, Object>.from(await _readPreferences());
+    withPrefix.removeWhere(
+      (String key, _) =>
+          !(key.startsWith(filter.prefix) && (filter.allowList?.contains(key) ?? true)),
+    );
     return withPrefix;
   }
 
@@ -117,24 +102,14 @@ class SharedPreferencesLinux extends SharedPreferencesStorePlatform {
   Future<bool> remove(String key) async {
     final Map<String, Object> preferences = await _readPreferences();
     preferences.remove(key);
-    return _writePreferences(
-      preferences,
-      _defaultFileName,
-      fs: fs,
-      pathProvider: pathProvider,
-    );
+    return _writePreferences(preferences, _defaultFileName, fs: fs, pathProvider: pathProvider);
   }
 
   @override
   Future<bool> setValue(String valueType, String key, Object value) async {
     final Map<String, Object> preferences = await _readPreferences();
     preferences[key] = value;
-    return _writePreferences(
-      preferences,
-      _defaultFileName,
-      fs: fs,
-      pathProvider: pathProvider,
-    );
+    return _writePreferences(preferences, _defaultFileName, fs: fs, pathProvider: pathProvider);
   }
 }
 
@@ -167,111 +142,73 @@ base class SharedPreferencesAsyncLinux extends SharedPreferencesAsyncPlatform {
   }
 
   @override
-  Future<void> setString(
-    String key,
-    String value,
-    SharedPreferencesOptions options,
-  ) {
+  Future<void> setString(String key, String value, SharedPreferencesOptions options) {
     return _setValue(key, value, options);
   }
 
   @override
-  Future<void> setBool(
-    String key,
-    bool value,
-    SharedPreferencesOptions options,
-  ) {
+  Future<void> setBool(String key, bool value, SharedPreferencesOptions options) {
     return _setValue(key, value, options);
   }
 
   @override
-  Future<void> setDouble(
-    String key,
-    double value,
-    SharedPreferencesOptions options,
-  ) {
+  Future<void> setDouble(String key, double value, SharedPreferencesOptions options) {
     return _setValue(key, value, options);
   }
 
   @override
-  Future<void> setInt(
-    String key,
-    int value,
-    SharedPreferencesOptions options,
-  ) {
+  Future<void> setInt(String key, int value, SharedPreferencesOptions options) {
     return _setValue(key, value, options);
   }
 
   @override
-  Future<void> setStringList(
-    String key,
-    List<String> value,
-    SharedPreferencesOptions options,
-  ) {
+  Future<void> setStringList(String key, List<String> value, SharedPreferencesOptions options) {
     return _setValue(key, value, options);
   }
 
   @override
-  Future<String?> getString(
-    String key,
-    SharedPreferencesOptions options,
-  ) async {
+  Future<String?> getString(String key, SharedPreferencesOptions options) async {
     final Map<String, Object> data = await _readAll(<String>{key}, options);
     return data[key] as String?;
   }
 
   @override
-  Future<bool?> getBool(
-    String key,
-    SharedPreferencesOptions options,
-  ) async {
+  Future<bool?> getBool(String key, SharedPreferencesOptions options) async {
     final Map<String, Object> data = await _readAll(<String>{key}, options);
     return data[key] as bool?;
   }
 
   @override
-  Future<double?> getDouble(
-    String key,
-    SharedPreferencesOptions options,
-  ) async {
+  Future<double?> getDouble(String key, SharedPreferencesOptions options) async {
     final Map<String, Object> data = await _readAll(<String>{key}, options);
     return data[key] as double?;
   }
 
   @override
-  Future<int?> getInt(
-    String key,
-    SharedPreferencesOptions options,
-  ) async {
+  Future<int?> getInt(String key, SharedPreferencesOptions options) async {
     final Map<String, Object> data = await _readAll(<String>{key}, options);
     return data[key] as int?;
   }
 
   @override
-  Future<List<String>?> getStringList(
-    String key,
-    SharedPreferencesOptions options,
-  ) async {
+  Future<List<String>?> getStringList(String key, SharedPreferencesOptions options) async {
     final Map<String, Object> data = await _readAll(<String>{key}, options);
     return (data[key] as List<Object?>?)?.cast<String>().toList();
   }
 
   @override
-  Future<void> clear(ClearPreferencesParameters parameters,
-      SharedPreferencesOptions options) async {
+  Future<void> clear(
+    ClearPreferencesParameters parameters,
+    SharedPreferencesOptions options,
+  ) async {
     final SharedPreferencesLinuxOptions linuxOptions =
         SharedPreferencesLinuxOptions.fromSharedPreferencesOptions(options);
     final PreferencesFilters filter = parameters.filter;
-    final Map<String, Object> preferences =
-        await _readPreferences(linuxOptions.fileName);
-    preferences.removeWhere((String key, _) =>
-        filter.allowList == null || filter.allowList!.contains(key));
-    await _writePreferences(
-      preferences,
-      linuxOptions.fileName,
-      fs: fs,
-      pathProvider: pathProvider,
+    final Map<String, Object> preferences = await _readPreferences(linuxOptions.fileName);
+    preferences.removeWhere(
+      (String key, _) => filter.allowList == null || filter.allowList!.contains(key),
     );
+    await _writePreferences(preferences, linuxOptions.fileName, fs: fs, pathProvider: pathProvider);
   }
 
   @override
@@ -284,9 +221,7 @@ base class SharedPreferencesAsyncLinux extends SharedPreferencesAsyncPlatform {
 
   /// Reloads preferences from file.
   @visibleForTesting
-  Future<void> reload(
-    SharedPreferencesLinuxOptions options,
-  ) async {
+  Future<void> reload(SharedPreferencesLinuxOptions options) async {
     _cachedPreferences = await _reload(options.fileName);
   }
 
@@ -296,35 +231,23 @@ base class SharedPreferencesAsyncLinux extends SharedPreferencesAsyncPlatform {
   ) async {
     final SharedPreferencesLinuxOptions linuxOptions =
         SharedPreferencesLinuxOptions.fromSharedPreferencesOptions(options);
-    final Map<String, Object> prefs =
-        Map<String, Object>.from(await _readPreferences(linuxOptions.fileName));
+    final prefs = Map<String, Object>.from(await _readPreferences(linuxOptions.fileName));
     prefs.removeWhere((String key, _) => !(allowList?.contains(key) ?? true));
     return prefs;
   }
 
-  Future<void> _setValue(
-      String key, Object value, SharedPreferencesOptions options) async {
+  Future<void> _setValue(String key, Object value, SharedPreferencesOptions options) async {
     final SharedPreferencesLinuxOptions linuxOptions =
         SharedPreferencesLinuxOptions.fromSharedPreferencesOptions(options);
-    final Map<String, Object> preferences =
-        await _readPreferences(linuxOptions.fileName);
+    final Map<String, Object> preferences = await _readPreferences(linuxOptions.fileName);
     preferences[key] = value;
-    await _writePreferences(
-      preferences,
-      linuxOptions.fileName,
-      fs: fs,
-      pathProvider: pathProvider,
-    );
+    await _writePreferences(preferences, linuxOptions.fileName, fs: fs, pathProvider: pathProvider);
   }
 
   /// Checks for cached preferences and returns them or loads preferences from
   /// file and returns and caches them.
   Future<Map<String, Object>> _readPreferences(String fileName) async {
-    _cachedPreferences ??= await _reload(
-      fileName,
-      fs: fs,
-      pathProvider: pathProvider,
-    );
+    _cachedPreferences ??= await _reload(fileName, fs: fs, pathProvider: pathProvider);
     return _cachedPreferences!;
   }
 }
@@ -350,12 +273,8 @@ Future<Map<String, Object>> _reload(
   FileSystem fs = const LocalFileSystem(),
   PathProviderLinux? pathProvider,
 }) async {
-  Map<String, Object> preferences = <String, Object>{};
-  final File? localDataFile = await _getLocalDataFile(
-    fileName,
-    fs: fs,
-    pathProvider: pathProvider,
-  );
+  var preferences = <String, Object>{};
+  final File? localDataFile = await _getLocalDataFile(fileName, fs: fs, pathProvider: pathProvider);
   if (localDataFile != null && localDataFile.existsSync()) {
     final String stringMap = localDataFile.readAsStringSync();
     if (stringMap.isNotEmpty) {
@@ -401,9 +320,7 @@ Future<bool> _writePreferences(
 /// Linux specific SharedPreferences Options.
 class SharedPreferencesLinuxOptions extends SharedPreferencesOptions {
   /// Constructor for SharedPreferencesLinuxOptions.
-  const SharedPreferencesLinuxOptions({
-    this.fileName = 'shared_preferences',
-  });
+  const SharedPreferencesLinuxOptions({this.fileName = 'shared_preferences'});
 
   /// The name of the file to store preferences in.
   final String fileName;
@@ -411,7 +328,8 @@ class SharedPreferencesLinuxOptions extends SharedPreferencesOptions {
   /// Returns a new instance of [SharedPreferencesLinuxOptions] from an existing
   /// [SharedPreferencesOptions].
   static SharedPreferencesLinuxOptions fromSharedPreferencesOptions(
-      SharedPreferencesOptions options) {
+    SharedPreferencesOptions options,
+  ) {
     if (options is SharedPreferencesLinuxOptions) {
       return options;
     }

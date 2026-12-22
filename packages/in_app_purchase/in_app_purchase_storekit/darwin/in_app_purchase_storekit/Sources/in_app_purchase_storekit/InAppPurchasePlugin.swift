@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -19,9 +19,7 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
   private let receiptManager: FIAPReceiptManager
   private var productsCache: NSMutableDictionary = [:]
   private var paymentQueueDelegateCallbackChannel: FlutterMethodChannel?
-  // note - the type should be FIAPPaymentQueueDelegate, but this is only available >= iOS 13,
-  // FIAPPaymentQueueDelegate only gets set/used in registerPaymentQueueDelegateWithError or removePaymentQueueDelegateWithError, which both are ios13+ only
-  private var paymentQueueDelegate: Any?
+  private var paymentQueueDelegate: FIAPPaymentQueueDelegate?
   // Swift sets do not accept protocols, only concrete implementations
   // TODO(louisehsu): Change it back to a set when removing obj-c dependancies from this file via type erasure
   private var requestHandlers = NSHashTable<FLTRequestHandlerProtocol>()
@@ -34,17 +32,15 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
   // This should be an Task, but Task is on available >= iOS 13
   private var _updateListenerTask: Any?
 
-  @available(iOS 13.0, *)
   var updateListenerTask: Task<(), Never> {
     return self._updateListenerTask as! Task<(), Never>
   }
 
-  @available(iOS 13.0, *)
   func setListenerTaskAsTask(task: Task<(), Never>) {
     self._updateListenerTask = task
   }
 
-  var transactionCallbackAPI: InAppPurchase2CallbackAPI? = nil
+  var transactionCallbackAPI: InAppPurchase2CallbackAPIProtocol? = nil
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     #if os(iOS)
@@ -101,9 +97,6 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
       shouldAddStorePayment: { [weak self] (payment, product) -> Bool in
         return self?.shouldAddStorePayment(payment: payment, product: product) ?? false
       },
-      updatedDownloads: { [weak self] _ in
-        self?.updatedDownloads()
-      },
       transactionCache: DefaultTransactionCache(cache: FIATransactionCache()))
     #if os(iOS)
       let messenger = registrar.messenger()
@@ -136,7 +129,7 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
   public func storefrontWithError(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>)
     -> FIASKStorefrontMessage?
   {
-    if #available(iOS 13.0, *), let storefront = getPaymentQueueHandler().storefront {
+    if let storefront = getPaymentQueueHandler().storefront {
       return FIAObjectTranslator.convertStorefront(toPigeon: storefront)
     }
     return nil
@@ -175,10 +168,8 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
         self.productsCache[product.productIdentifier] = product
       }
 
-      if #available(iOS 12.2, *) {
-        if let responseMessage = FIAObjectTranslator.convertProductsResponse(toPigeon: response) {
-          completion(responseMessage, nil)
-        }
+      if let responseMessage = FIAObjectTranslator.convertProductsResponse(toPigeon: response) {
+        completion(responseMessage, nil)
       }
       self.requestHandlers.remove(handler)
     }
@@ -209,23 +200,21 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
     payment.quantity = paymentMap["quantity"] as? Int ?? 1
     payment.simulatesAskToBuyInSandbox = paymentMap["simulatesAskToBuyInSandbox"] as? Bool ?? false
 
-    if #available(iOS 12.2, *) {
-      if let paymentDiscountMap = paymentMap["paymentDiscount"] as? [String: Any],
-        !paymentDiscountMap.isEmpty
+    if let paymentDiscountMap = paymentMap["paymentDiscount"] as? [String: Any],
+      !paymentDiscountMap.isEmpty
+    {
+      var invalidError: NSString?
+      if let paymentDiscount = FIAObjectTranslator.getSKPaymentDiscount(
+        fromMap: paymentDiscountMap, withError: &invalidError)
       {
-        var invalidError: NSString?
-        if let paymentDiscount = FIAObjectTranslator.getSKPaymentDiscount(
-          fromMap: paymentDiscountMap, withError: &invalidError)
-        {
-          payment.paymentDiscount = paymentDiscount
-        } else if let invalidError = invalidError {
-          error.pointee = FlutterError(
-            code: "storekit_invalid_payment_discount_object",
-            message:
-              "You have requested a payment and specified a payment discount with invalid properties. \(invalidError)",
-            details: paymentMap)
-          return
-        }
+        payment.paymentDiscount = paymentDiscount
+      } else if let invalidError = invalidError {
+        error.pointee = FlutterError(
+          code: "storekit_invalid_payment_discount_object",
+          message:
+            "You have requested a payment and specified a payment discount with invalid properties. \(invalidError)",
+          details: paymentMap)
+        return
       }
     }
 
@@ -342,22 +331,20 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
     _ error: AutoreleasingUnsafeMutablePointer<FlutterError?>
   ) {
     #if os(iOS)
-      if #available(iOS 13.0, *) {
-        guard let messenger = registrar?.messenger() else {
-          fatalError("registrar.messenger can not be nil.")
-        }
-        paymentQueueDelegateCallbackChannel = FlutterMethodChannel(
-          name: "plugins.flutter.io/in_app_purchase_payment_queue_delegate",
-          binaryMessenger: messenger)
-
-        guard let unwrappedChannel = paymentQueueDelegateCallbackChannel else {
-          fatalError("paymentQueueDelegateCallbackChannel can not be nil.")
-        }
-        paymentQueueDelegate = FIAPPaymentQueueDelegate(
-          methodChannel: DefaultMethodChannel(channel: unwrappedChannel))
-
-        getPaymentQueueHandler().delegate = paymentQueueDelegate as? SKPaymentQueueDelegate
+      guard let messenger = registrar?.messenger() else {
+        fatalError("registrar.messenger can not be nil.")
       }
+      paymentQueueDelegateCallbackChannel = FlutterMethodChannel(
+        name: "plugins.flutter.io/in_app_purchase_payment_queue_delegate",
+        binaryMessenger: messenger)
+
+      guard let unwrappedChannel = paymentQueueDelegateCallbackChannel else {
+        fatalError("paymentQueueDelegateCallbackChannel can not be nil.")
+      }
+      paymentQueueDelegate = FIAPPaymentQueueDelegate(
+        methodChannel: DefaultMethodChannel(channel: unwrappedChannel))
+
+      getPaymentQueueHandler().delegate = paymentQueueDelegate
     #endif
   }
 
@@ -365,11 +352,9 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
     _ error: AutoreleasingUnsafeMutablePointer<FlutterError?>
   ) {
     #if os(iOS)
-      if #available(iOS 13.0, *) {
-        paymentQueueDelegateCallbackChannel = nil
-        getPaymentQueueHandler().delegate = nil
-        paymentQueueDelegate = nil
-      }
+      paymentQueueDelegateCallbackChannel = nil
+      getPaymentQueueHandler().delegate = nil
+      paymentQueueDelegate = nil
     #endif
   }
 
@@ -418,10 +403,6 @@ public class InAppPurchasePlugin: NSObject, FlutterPlugin, FIAInAppPurchaseAPI {
         "product": FIAObjectTranslator.getMapFrom(product),
       ])
     return false
-  }
-
-  public func updatedDownloads() {
-    NSLog("Received an updatedDownloads callback, but downloads are not supported.")
   }
 
   public func supportsStoreKit2WithError(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>)

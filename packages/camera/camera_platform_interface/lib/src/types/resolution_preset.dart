@@ -1,8 +1,8 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:ui';
+import 'dart:ui' show Size;
 
 /// Affect the quality of video recording and image capture:
 ///
@@ -10,10 +10,12 @@ import 'dart:ui';
 /// guaranteed. Platform implementations may fall back to a higher or lower
 /// resolution if a specific preset is not available.
 class ResolutionPreset {
+  /// Requests the nearest supported capture size on Android CameraX.
   const ResolutionPreset.custom(Size size) : this._(size);
 
   const ResolutionPreset._(this.size);
 
+  /// Target size in pixels, or null for the maximum available resolution.
   final Size? size;
 
   /// ~240p
@@ -34,12 +36,13 @@ class ResolutionPreset {
   /// The highest resolution available.
   static const ResolutionPreset max = ResolutionPreset._(null);
 
+  /// The built-in presets in ascending order.
   static const List<ResolutionPreset> values = <ResolutionPreset>[
     low,
     medium,
     high,
     veryHigh,
     ultraHigh,
-    max
+    max,
   ];
 }

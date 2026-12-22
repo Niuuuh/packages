@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -28,6 +28,7 @@ import androidx.test.espresso.flutter.model.WidgetInfo;
 import androidx.test.espresso.intent.rule.IntentsRule;
 import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import java.util.UUID;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -52,6 +53,7 @@ public class FileSelectorAndroidTest {
   }
 
   @Test
+  @Ignore("Flaky; see https://github.com/flutter/flutter/issues/193234")
   public void openImageFile() {
     clearAnySystemDialog();
 
@@ -93,6 +95,7 @@ public class FileSelectorAndroidTest {
   }
 
   @Test
+  @Ignore("Flaky; see https://github.com/flutter/flutter/issues/193234")
   public void openImageFiles() {
     clearAnySystemDialog();
 

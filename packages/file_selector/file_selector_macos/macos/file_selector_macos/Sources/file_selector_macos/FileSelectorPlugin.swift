@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -49,8 +49,6 @@ public class FileSelectorPlugin: NSObject, FlutterPlugin, FileSelectorApi {
   private let openDirectoryMethod = "getDirectoryPath"
   private let saveMethod = "getSavePath"
 
-  var forceLegacyTypes = false
-
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = FileSelectorPlugin(
       viewProvider: DefaultViewProvider(registrar: registrar),
@@ -92,35 +90,36 @@ public class FileSelectorPlugin: NSObject, FlutterPlugin, FileSelectorApi {
       panel.directoryURL = URL(fileURLWithPath: directoryPath)
     }
     if let suggestedName = options.nameFieldStringValue {
-      panel.nameFieldStringValue = suggestedName
+
+      // nameFieldStringValue is not used in NSOpenPanel (see header). Setting it will cause a log
+      // ("Ignoring NSSavePanel method sent to NSOpenPanel: setNameFieldStringValue:") that may be
+      // confusing to users.
+      if !(panel is NSOpenPanel) {
+        panel.nameFieldStringValue = suggestedName
+      }
     }
     if let prompt = options.prompt {
       panel.prompt = prompt
     }
 
     if let acceptedTypes = options.allowedFileTypes {
-      if #available(macOS 11, *), !forceLegacyTypes {
-        var allowedTypes: [UTType] = []
-        allowedTypes.append(contentsOf: acceptedTypes.utis.compactMap({ UTType($0) }))
-        allowedTypes.append(
-          contentsOf: acceptedTypes.extensions.compactMap({
-            UTType.init(filenameExtension: $0)
-          }))
-        allowedTypes.append(
-          contentsOf: acceptedTypes.mimeTypes.compactMap({
-            UTType.init(mimeType: $0)
-          }))
-        if !allowedTypes.isEmpty {
-          panel.allowedContentTypes = allowedTypes
-        }
-      } else {
-        var allowedTypes: [String] = []
-        allowedTypes.append(contentsOf: acceptedTypes.extensions.map({ $0 }))
-        allowedTypes.append(contentsOf: acceptedTypes.utis.map({ $0 }))
-        if !allowedTypes.isEmpty {
-          panel.allowedFileTypes = allowedTypes
-        }
+      var allowedTypes: [UTType] = []
+      allowedTypes.append(contentsOf: acceptedTypes.utis.compactMap({ UTType($0) }))
+      allowedTypes.append(
+        contentsOf: acceptedTypes.extensions.compactMap({
+          UTType.init(filenameExtension: $0)
+        }))
+      allowedTypes.append(
+        contentsOf: acceptedTypes.mimeTypes.compactMap({
+          UTType.init(mimeType: $0)
+        }))
+      if !allowedTypes.isEmpty {
+        panel.allowedContentTypes = allowedTypes
       }
+    }
+
+    if let canCreateDirectories = options.canCreateDirectories {
+      panel.canCreateDirectories = canCreateDirectories
     }
   }
 

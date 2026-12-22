@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -33,19 +33,19 @@ class CameraValue {
 
   /// Creates a new camera controller state for an uninitialized controller.
   const CameraValue.uninitialized(CameraDescription description)
-      : this(
-          isInitialized: false,
-          isRecordingVideo: false,
-          isTakingPicture: false,
-          isStreamingImages: false,
-          isRecordingPaused: false,
-          flashMode: FlashMode.auto,
-          exposureMode: ExposureMode.auto,
-          focusMode: FocusMode.auto,
-          deviceOrientation: DeviceOrientation.portraitUp,
-          isPreviewPaused: false,
-          description: description,
-        );
+    : this(
+        isInitialized: false,
+        isRecordingVideo: false,
+        isTakingPicture: false,
+        isStreamingImages: false,
+        isRecordingPaused: false,
+        flashMode: FlashMode.auto,
+        exposureMode: ExposureMode.auto,
+        focusMode: FocusMode.auto,
+        deviceOrientation: DeviceOrientation.portraitUp,
+        isPreviewPaused: false,
+        description: description,
+      );
 
   /// True after [CameraController.initialize] has completed successfully.
   final bool isInitialized;
@@ -173,11 +173,9 @@ class CameraController extends ValueNotifier<CameraValue> {
   /// Creates a new camera controller in an uninitialized state.
   CameraController(
     CameraDescription cameraDescription, {
-    MediaSettings mediaSettings =
-        const MediaSettings(resolutionPreset: ResolutionPreset.medium),
+    this._mediaSettings = const MediaSettings(resolutionPreset: ResolutionPreset.medium),
     this.imageFormatGroup,
-  })  : _mediaSettings = mediaSettings,
-        super(CameraValue.uninitialized(cameraDescription));
+  }) : super(CameraValue.uninitialized(cameraDescription));
 
   ///
   final MediaSettings _mediaSettings;
@@ -195,8 +193,7 @@ class CameraController extends ValueNotifier<CameraValue> {
   bool _isDisposed = false;
   StreamSubscription<CameraImageData>? _imageStreamSubscription;
   FutureOr<bool>? _initCalled;
-  StreamSubscription<DeviceOrientationChangedEvent>?
-      _deviceOrientationSubscription;
+  StreamSubscription<DeviceOrientationChangedEvent>? _deviceOrientationSubscription;
 
   /// The camera identifier with which the controller is associated.
   int get cameraId => _cameraId;
@@ -205,28 +202,23 @@ class CameraController extends ValueNotifier<CameraValue> {
   Future<void> initialize() => _initializeWithDescription(description);
 
   Future<void> _initializeWithDescription(CameraDescription description) async {
-    final Completer<CameraInitializedEvent> initializeCompleter =
-        Completer<CameraInitializedEvent>();
+    final initializeCompleter = Completer<CameraInitializedEvent>();
 
-    _deviceOrientationSubscription = CameraPlatform.instance
-        .onDeviceOrientationChanged()
-        .listen((DeviceOrientationChangedEvent event) {
-      value = value.copyWith(
-        deviceOrientation: event.orientation,
-      );
+    _deviceOrientationSubscription = CameraPlatform.instance.onDeviceOrientationChanged().listen((
+      DeviceOrientationChangedEvent event,
+    ) {
+      value = value.copyWith(deviceOrientation: event.orientation);
     });
 
-    _cameraId = await CameraPlatform.instance.createCameraWithSettings(
-      description,
-      _mediaSettings,
-    );
+    _cameraId = await CameraPlatform.instance.createCameraWithSettings(description, _mediaSettings);
 
-    unawaited(CameraPlatform.instance
-        .onCameraInitialized(_cameraId)
-        .first
-        .then((CameraInitializedEvent event) {
-      initializeCompleter.complete(event);
-    }));
+    unawaited(
+      CameraPlatform.instance.onCameraInitialized(_cameraId).first.then((
+        CameraInitializedEvent event,
+      ) {
+        initializeCompleter.complete(event);
+      }),
+    );
 
     await CameraPlatform.instance.initializeCamera(
       _cameraId,
@@ -236,19 +228,21 @@ class CameraController extends ValueNotifier<CameraValue> {
     value = value.copyWith(
       isInitialized: true,
       description: description,
-      previewSize: await initializeCompleter.future
-          .then((CameraInitializedEvent event) => Size(
-                event.previewWidth,
-                event.previewHeight,
-              )),
-      exposureMode: await initializeCompleter.future
-          .then((CameraInitializedEvent event) => event.exposureMode),
-      focusMode: await initializeCompleter.future
-          .then((CameraInitializedEvent event) => event.focusMode),
-      exposurePointSupported: await initializeCompleter.future
-          .then((CameraInitializedEvent event) => event.exposurePointSupported),
-      focusPointSupported: await initializeCompleter.future
-          .then((CameraInitializedEvent event) => event.focusPointSupported),
+      previewSize: await initializeCompleter.future.then(
+        (CameraInitializedEvent event) => Size(event.previewWidth, event.previewHeight),
+      ),
+      exposureMode: await initializeCompleter.future.then(
+        (CameraInitializedEvent event) => event.exposureMode,
+      ),
+      focusMode: await initializeCompleter.future.then(
+        (CameraInitializedEvent event) => event.focusMode,
+      ),
+      exposurePointSupported: await initializeCompleter.future.then(
+        (CameraInitializedEvent event) => event.exposurePointSupported,
+      ),
+      focusPointSupported: await initializeCompleter.future.then(
+        (CameraInitializedEvent event) => event.focusPointSupported,
+      ),
     );
 
     _initCalled = true;
@@ -263,17 +257,20 @@ class CameraController extends ValueNotifier<CameraValue> {
   Future<void> pausePreview() async {
     await CameraPlatform.instance.pausePreview(_cameraId);
     value = value.copyWith(
-        isPreviewPaused: true,
-        previewPauseOrientation: Optional<DeviceOrientation>.of(
-            value.lockedCaptureOrientation ?? value.deviceOrientation));
+      isPreviewPaused: true,
+      previewPauseOrientation: Optional<DeviceOrientation>.of(
+        value.lockedCaptureOrientation ?? value.deviceOrientation,
+      ),
+    );
   }
 
   /// Resumes the current camera preview
   Future<void> resumePreview() async {
     await CameraPlatform.instance.resumePreview(_cameraId);
     value = value.copyWith(
-        isPreviewPaused: false,
-        previewPauseOrientation: const Optional<DeviceOrientation>.absent());
+      isPreviewPaused: false,
+      previewPauseOrientation: const Optional<DeviceOrientation>.absent(),
+    );
   }
 
   /// Sets the description of the camera.
@@ -297,11 +294,10 @@ class CameraController extends ValueNotifier<CameraValue> {
   }
 
   /// Start streaming images from platform camera.
-  Future<void> startImageStream(
-      void Function(CameraImageData image) onAvailable) async {
-    _imageStreamSubscription = CameraPlatform.instance
-        .onStreamedFrameAvailable(_cameraId)
-        .listen((CameraImageData imageData) {
+  Future<void> startImageStream(void Function(CameraImageData image) onAvailable) async {
+    _imageStreamSubscription = CameraPlatform.instance.onStreamedFrameAvailable(_cameraId).listen((
+      CameraImageData imageData,
+    ) {
       onAvailable(imageData);
     });
     value = value.copyWith(isStreamingImages: true);
@@ -318,16 +314,35 @@ class CameraController extends ValueNotifier<CameraValue> {
   ///
   /// The video is returned as a [XFile] after calling [stopVideoRecording].
   /// Throws a [CameraException] if the capture fails.
-  Future<void> startVideoRecording(
-      {void Function(CameraImageData image)? streamCallback}) async {
+  Future<void> startVideoRecording({
+    void Function(CameraImageData image)? streamCallback,
+    String? videoOutputPath,
+  }) async {
+    if (videoOutputPath != null) {
+      final String lowerPath = videoOutputPath.toLowerCase();
+      if (!lowerPath.endsWith('.mp4')) {
+        throw CameraException(
+          'InvalidFilePath',
+          'Invalid video extension. Supported extensions: .mp4',
+        );
+      }
+    }
+
     await CameraPlatform.instance.startVideoCapturing(
-        VideoCaptureOptions(_cameraId, streamCallback: streamCallback));
+      VideoCaptureOptions(
+        _cameraId,
+        streamCallback: streamCallback,
+        videoOutputPath: videoOutputPath,
+      ),
+    );
     value = value.copyWith(
-        isRecordingVideo: true,
-        isRecordingPaused: false,
-        isStreamingImages: streamCallback != null,
-        recordingOrientation: Optional<DeviceOrientation>.of(
-            value.lockedCaptureOrientation ?? value.deviceOrientation));
+      isRecordingVideo: true,
+      isRecordingPaused: false,
+      isStreamingImages: streamCallback != null,
+      recordingOrientation: Optional<DeviceOrientation>.of(
+        value.lockedCaptureOrientation ?? value.deviceOrientation,
+      ),
+    );
   }
 
   /// Stops the video recording and returns the file where it was saved.
@@ -338,8 +353,7 @@ class CameraController extends ValueNotifier<CameraValue> {
       await stopImageStream();
     }
 
-    final XFile file =
-        await CameraPlatform.instance.stopVideoRecording(_cameraId);
+    final XFile file = await CameraPlatform.instance.stopVideoRecording(_cameraId);
     value = value.copyWith(
       isRecordingVideo: false,
       isRecordingPaused: false,
@@ -349,16 +363,12 @@ class CameraController extends ValueNotifier<CameraValue> {
   }
 
   /// Pause video recording.
-  ///
-  /// This feature is only available on iOS and Android sdk 24+.
   Future<void> pauseVideoRecording() async {
     await CameraPlatform.instance.pauseVideoRecording(_cameraId);
     value = value.copyWith(isRecordingPaused: true);
   }
 
   /// Resume video recording after pausing.
-  ///
-  /// This feature is only available on iOS and Android sdk 24+.
   Future<void> resumeVideoRecording() async {
     await CameraPlatform.instance.resumeVideoRecording(_cameraId);
     value = value.copyWith(isRecordingPaused: false);
@@ -386,12 +396,11 @@ class CameraController extends ValueNotifier<CameraValue> {
     // Check if offset is in range
     final List<double> range = await Future.wait(<Future<double>>[
       CameraPlatform.instance.getMinExposureOffset(_cameraId),
-      CameraPlatform.instance.getMaxExposureOffset(_cameraId)
+      CameraPlatform.instance.getMaxExposureOffset(_cameraId),
     ]);
 
     // Round to the closest step if needed
-    final double stepSize =
-        await CameraPlatform.instance.getExposureOffsetStepSize(_cameraId);
+    final double stepSize = await CameraPlatform.instance.getExposureOffsetStepSize(_cameraId);
     if (stepSize > 0) {
       final double inv = 1.0 / stepSize;
       double roundedOffset = (offset * inv).roundToDouble() / inv;
@@ -410,18 +419,16 @@ class CameraController extends ValueNotifier<CameraValue> {
   ///
   /// If [orientation] is omitted, the current device orientation is used.
   Future<void> lockCaptureOrientation() async {
-    await CameraPlatform.instance
-        .lockCaptureOrientation(_cameraId, value.deviceOrientation);
+    await CameraPlatform.instance.lockCaptureOrientation(_cameraId, value.deviceOrientation);
     value = value.copyWith(
-        lockedCaptureOrientation:
-            Optional<DeviceOrientation>.of(value.deviceOrientation));
+      lockedCaptureOrientation: Optional<DeviceOrientation>.of(value.deviceOrientation),
+    );
   }
 
   /// Unlocks the capture orientation.
   Future<void> unlockCaptureOrientation() async {
     await CameraPlatform.instance.unlockCaptureOrientation(_cameraId);
-    value = value.copyWith(
-        lockedCaptureOrientation: const Optional<DeviceOrientation>.absent());
+    value = value.copyWith(lockedCaptureOrientation: const Optional<DeviceOrientation>.absent());
   }
 
   /// Sets the focus mode for taking pictures.
@@ -466,13 +473,7 @@ class Optional<T> extends IterableBase<T> {
   const Optional.absent() : _value = null;
 
   /// Constructs an Optional of the given [value].
-  ///
-  /// Throws [ArgumentError] if [value] is null.
-  Optional.of(T value) : _value = value {
-    // TODO(cbracken): Delete and make this ctor const once mixed-mode
-    // execution is no longer around.
-    ArgumentError.checkNotNull(value);
-  }
+  const Optional.of(T value) : _value = value;
 
   /// Constructs an Optional of the given [value].
   ///
@@ -529,9 +530,7 @@ class Optional<T> extends IterableBase<T> {
   ///
   /// The transformer must not return `null`. If it does, an [ArgumentError] is thrown.
   Optional<S> transform<S>(S Function(T value) transformer) {
-    return _value == null
-        ? Optional<S>.absent()
-        : Optional<S>.of(transformer(_value as T));
+    return _value == null ? Optional<S>.absent() : Optional<S>.of(transformer(_value as T));
   }
 
   /// Transforms the Optional value.
@@ -546,8 +545,7 @@ class Optional<T> extends IterableBase<T> {
   }
 
   @override
-  Iterator<T> get iterator =>
-      isPresent ? <T>[_value as T].iterator : Iterable<T>.empty().iterator;
+  Iterator<T> get iterator => isPresent ? <T>[_value as T].iterator : Iterable<T>.empty().iterator;
 
   /// Delegates to the underlying [value] hashCode.
   @override
@@ -559,8 +557,6 @@ class Optional<T> extends IterableBase<T> {
 
   @override
   String toString() {
-    return _value == null
-        ? 'Optional { absent }'
-        : 'Optional { value: $_value }';
+    return _value == null ? 'Optional { absent }' : 'Optional { value: $_value }';
   }
 }

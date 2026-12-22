@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -6,6 +6,8 @@
 ///
 /// To use, import `package:two_dimensional_scrollables/two_dimensional_scrollables.dart`.
 library two_dimensional_scrollables;
+
+export 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 export 'src/common/span.dart';
 

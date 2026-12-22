@@ -1,8 +1,8 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../billing_client_wrappers.dart';
 
@@ -10,15 +10,17 @@ import '../../billing_client_wrappers.dart';
 ///
 /// This usually indicates a serious underlining code issue in the plugin.
 @visibleForTesting
-const String kInvalidBillingConfigErrorMessage =
-    'Invalid billing config map from method channel.';
+const String kInvalidBillingConfigErrorMessage = 'Invalid billing config map from method channel.';
 
 /// Params containing the response code and the debug message from the Play Billing API response.
 @immutable
 class BillingConfigWrapper implements HasBillingResponse {
   /// Constructs the object with [responseCode] and [debugMessage].
-  const BillingConfigWrapper(
-      {required this.responseCode, this.debugMessage, this.countryCode = ''});
+  const BillingConfigWrapper({
+    required this.responseCode,
+    this.debugMessage,
+    this.countryCode = '',
+  });
 
   /// Response code returned in the Play Billing API calls.
   @override

@@ -1,6 +1,11 @@
 ## NEXT
 
-* Updates minimum supported SDK version to Flutter 3.22/Dart 3.4.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+
+## 0.9.5
+
+* Adds support for mimeType on XFile.
+* Updates minimum supported SDK version to Flutter 3.38/Dart 3.10.
 
 ## 0.9.4+2
 

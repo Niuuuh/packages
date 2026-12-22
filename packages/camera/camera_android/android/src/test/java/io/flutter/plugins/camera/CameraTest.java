@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -8,12 +8,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.ImageFormat;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.*;
 import android.hardware.camera2.params.SessionConfiguration;
@@ -44,6 +46,7 @@ import io.flutter.plugins.camera.features.flash.FlashFeature;
 import io.flutter.plugins.camera.features.flash.FlashMode;
 import io.flutter.plugins.camera.features.focuspoint.FocusPointFeature;
 import io.flutter.plugins.camera.features.fpsrange.FpsRangeFeature;
+import io.flutter.plugins.camera.features.jpegquality.JpegQualityFeature;
 import io.flutter.plugins.camera.features.noisereduction.NoiseReductionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionFeature;
 import io.flutter.plugins.camera.features.resolution.ResolutionPreset;
@@ -51,6 +54,7 @@ import io.flutter.plugins.camera.features.sensororientation.DeviceOrientationMan
 import io.flutter.plugins.camera.features.sensororientation.SensorOrientationFeature;
 import io.flutter.plugins.camera.features.zoomlevel.ZoomLevelFeature;
 import io.flutter.plugins.camera.media.ImageStreamReader;
+import io.flutter.plugins.camera.media.MediaRecorderBuilder;
 import io.flutter.view.TextureRegistry;
 import java.io.Closeable;
 import java.io.File;
@@ -64,9 +68,11 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentMatcher;
+import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import org.mockito.stubbing.Answer;
 
 /**
  * As Pigeon-generated class, including FlutterError, do not implement equality, this helper class
@@ -134,6 +140,7 @@ class FakeCameraDeviceWrapper implements CameraDeviceWrapper {
 }
 
 public class CameraTest {
+  private Activity mockActivity;
   private CameraProperties mockCameraProperties;
   private TestCameraFeatureFactory mockCameraFeatureFactory;
   private DartMessenger mockDartMessenger;
@@ -160,9 +167,14 @@ public class CameraTest {
     mockHandlerFactory = mockStatic(Camera.HandlerFactory.class);
     mockHandler = mock(Handler.class);
 
-    final Activity mockActivity = mock(Activity.class);
-    final TextureRegistry.SurfaceTextureEntry mockFlutterTexture =
+    mockActivity = mock(Activity.class);
+    final Context mockApplicationContext = mock(Context.class);
+    when(mockApplicationContext.getCacheDir())
+        .thenReturn(new File(System.getProperty("java.io.tmpdir")));
+    when(mockActivity.getApplicationContext()).thenReturn(mockApplicationContext);
+    TextureRegistry.SurfaceTextureEntry mockFlutterTexture =
         mock(TextureRegistry.SurfaceTextureEntry.class);
+    when(mockFlutterTexture.surfaceTexture()).thenReturn(mock(SurfaceTexture.class));
     final String cameraName = "1";
     final ResolutionPreset resolutionPreset = ResolutionPreset.high;
     final boolean enableAudio = false;
@@ -201,6 +213,14 @@ public class CameraTest {
 
     camera.captureSession = mockCaptureSession;
     camera.previewRequestBuilder = mockPreviewRequestBuilder;
+
+    final SensorOrientationFeature mockSensorOrientationFeature =
+        mockCameraFeatureFactory.createSensorOrientationFeature(
+            mockCameraProperties, mockActivity, mockDartMessenger);
+    final DeviceOrientationManager mockDeviceOrientationManager =
+        mock(DeviceOrientationManager.class);
+    when(mockSensorOrientationFeature.getDeviceOrientationManager())
+        .thenReturn(mockDeviceOrientationManager);
   }
 
   @After
@@ -209,6 +229,67 @@ public class CameraTest {
     mockHandlerThreadFactory.close();
     mockHandlerFactory.close();
     mockRangeConstruction.close();
+  }
+
+  @Test
+  public void shouldSendCameraInitEventAfterCreatingTheSession()
+      throws CameraAccessException, InterruptedException {
+    // A spy is used so that we can properly configure the camera class with appropriate mocks
+    // when camera.startPreview is called
+    camera = spy(camera);
+
+    // Setup ImageReader
+    final ImageReader mockImageReader = mock(ImageReader.class);
+    final Surface mockSurface = mock(Surface.class);
+    when(mockImageReader.getSurface()).thenReturn(mockSurface);
+
+    // Setup camera device.
+    ArrayList<CaptureRequest.Builder> mockRequestBuilders = new ArrayList<>();
+    mockRequestBuilders.add(mock(CaptureRequest.Builder.class));
+    CameraDeviceWrapper fakeCameraDevice =
+        new FakeCameraDeviceWrapper(mockRequestBuilders, mock(CameraCaptureSession.class));
+
+    // When starting the preview, initialize with mock properties
+    doAnswer(
+            invocation -> {
+              camera.cameraDevice = fakeCameraDevice;
+              camera.pictureImageReader = mockImageReader;
+              return invocation.callRealMethod();
+            })
+        .when(camera)
+        .startPreview(any());
+
+    // Setup CameraManager
+    final CameraManager mockCameraManager = mock(CameraManager.class);
+    when(mockActivity.getSystemService(Context.CAMERA_SERVICE)).thenReturn(mockCameraManager);
+
+    // Trigger the onOpened callback when calling CameraManager.openCamera.
+    doAnswer(
+            (Answer<Object>)
+                invocation -> {
+                  CameraDevice.StateCallback cb = invocation.getArgument(1);
+                  cb.onOpened(mock(CameraDevice.class));
+                  return null;
+                })
+        .when(mockCameraManager)
+        .openCamera(any(), any(), any(Handler.class));
+
+    // Setup ResolutionFeature
+    ResolutionFeature resolutionFeature = mockCameraFeatureFactory.mockResolutionFeature;
+    when(resolutionFeature.checkIsSupported()).thenReturn(true);
+    final Size mockSize = mock(Size.class);
+    when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
+    when(resolutionFeature.getCaptureSize()).thenReturn(mockSize);
+
+    // Actual test that opens the camera, that mimics the camera initialize call.
+    camera.open(ImageFormat.JPEG);
+
+    // Make sure that the initialize event is called after configuring the session
+    InOrder inOrder = inOrder(camera.captureSession, mockDartMessenger);
+    inOrder.verify(camera.captureSession, times(1)).setRepeatingRequest(any(), any(), any());
+    inOrder
+        .verify(mockDartMessenger, times(1))
+        .sendCameraInitializedEvent(any(), any(), any(), any(), any(), any());
   }
 
   @Test
@@ -603,23 +684,14 @@ public class CameraTest {
   }
 
   @Test
-  public void pauseVideoRecording_shouldCallPauseWhenRecordingAndOnAPIN() {
+  public void pauseVideoRecording_shouldCallPauseWhenRecording() {
     MediaRecorder mockMediaRecorder = mock(MediaRecorder.class);
     camera.mediaRecorder = mockMediaRecorder;
     camera.recordingVideo = true;
-    SdkCapabilityChecker.SDK_VERSION = 24;
 
     camera.pauseVideoRecording();
 
     verify(mockMediaRecorder, times(1)).pause();
-  }
-
-  @Test
-  public void pauseVideoRecording_shouldSendVideoRecordingFailedErrorWhenVersionCodeSmallerThenN() {
-    camera.recordingVideo = true;
-    SdkCapabilityChecker.SDK_VERSION = 23;
-
-    assertThrows(Messages.FlutterError.class, camera::pauseVideoRecording);
   }
 
   @Test
@@ -628,7 +700,6 @@ public class CameraTest {
     MediaRecorder mockMediaRecorder = mock(MediaRecorder.class);
     camera.mediaRecorder = mockMediaRecorder;
     camera.recordingVideo = true;
-    SdkCapabilityChecker.SDK_VERSION = 24;
 
     IllegalStateException expectedException = new IllegalStateException("Test error message");
 
@@ -645,15 +716,117 @@ public class CameraTest {
   }
 
   @Test
-  public void resumeVideoRecording_shouldCallPauseWhenRecordingAndOnAPIN() {
+  public void resumeVideoRecording_shouldCallPauseWhenRecording() {
     MediaRecorder mockMediaRecorder = mock(MediaRecorder.class);
     camera.mediaRecorder = mockMediaRecorder;
     camera.recordingVideo = true;
-    SdkCapabilityChecker.SDK_VERSION = 24;
 
     camera.resumeVideoRecording();
 
     verify(mockMediaRecorder, times(1)).resume();
+  }
+
+  @Test
+  public void startVideoRecording_usesCustomPath() throws IOException, CameraAccessException {
+    final String customPath =
+        new File(System.getProperty("java.io.tmpdir"), "custom_video.mp4").getAbsolutePath();
+    final MediaRecorder mockMediaRecorder = mock(MediaRecorder.class);
+
+    final ArrayList<CaptureRequest.Builder> mockRequestBuilders = new ArrayList<>();
+    CaptureRequest.Builder mockRequestBuilder = mock(CaptureRequest.Builder.class);
+    mockRequestBuilders.add(mockRequestBuilder);
+    final SurfaceTexture mockSurfaceTexture = mock(SurfaceTexture.class);
+    final Size mockSize = mock(Size.class);
+    final ImageReader mockPictureImageReader = mock(ImageReader.class);
+    camera.pictureImageReader = mockPictureImageReader;
+    final CameraDeviceWrapper fakeCamera =
+        new FakeCameraDeviceWrapper(mockRequestBuilders, mockCaptureSession);
+
+    camera.cameraDevice = fakeCamera;
+
+    TextureRegistry.SurfaceTextureEntry cameraFlutterTexture = camera.flutterTexture;
+    ResolutionFeature resolutionFeature = mockCameraFeatureFactory.mockResolutionFeature;
+
+    assertNotNull(cameraFlutterTexture);
+    when(cameraFlutterTexture.surfaceTexture()).thenReturn(mockSurfaceTexture);
+
+    assertNotNull(resolutionFeature);
+    when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
+
+    try (MockedConstruction<MediaRecorderBuilder> mockedBuilder =
+        Mockito.mockConstruction(
+            MediaRecorderBuilder.class,
+            (mock, context) -> {
+              MediaRecorderBuilder.RecordingParameters params =
+                  (MediaRecorderBuilder.RecordingParameters) context.arguments().get(1);
+              assertEquals(customPath, params.outputFilePath);
+              when(mock.setEnableAudio(anyBoolean())).thenReturn(mock);
+              when(mock.setMediaOrientation(anyInt())).thenReturn(mock);
+              when(mock.build()).thenReturn(mockMediaRecorder);
+            })) {
+
+      camera.startVideoRecording(null, customPath);
+
+      assertEquals(1, mockedBuilder.constructed().size());
+    }
+  }
+
+  @SuppressWarnings("try")
+  @Test
+  public void startVideoRecording_errorsOnInvalidPath() throws IOException, CameraAccessException {
+    final String invalidPath = "/non/existent/path.mp4";
+
+    try (MockedConstruction<MediaRecorderBuilder> mockedBuilder =
+        Mockito.mockConstruction(
+            MediaRecorderBuilder.class,
+            (mock, context) -> {
+              when(mock.setEnableAudio(anyBoolean())).thenReturn(mock);
+              when(mock.setMediaOrientation(anyInt())).thenReturn(mock);
+              when(mock.build()).thenThrow(new IOException("Invalid path"));
+            })) {
+
+      Messages.FlutterError error =
+          assertThrows(
+              Messages.FlutterError.class,
+              () -> {
+                camera.startVideoRecording(null, invalidPath);
+              });
+      // Assert the IOError from validateOutputPath which is thrown prior to building.
+      assertEquals("IOError", error.code);
+    }
+  }
+
+  @Test
+  public void startVideoRecording_errorsOnDirectoryPath() {
+    Messages.FlutterError error =
+        assertThrows(
+            Messages.FlutterError.class,
+            () -> {
+              camera.startVideoRecording(null, "/");
+            });
+    assertEquals("IOError", error.code);
+  }
+
+  @Test
+  public void startVideoRecording_errorsOnNonExistentParentPath() {
+    Messages.FlutterError error =
+        assertThrows(
+            Messages.FlutterError.class,
+            () -> {
+              camera.startVideoRecording(null, "/non/existent/parent/file.mp4");
+            });
+    assertEquals("IOError", error.code);
+  }
+
+  @Test
+  public void startVideoRecording_errorsOnInvalidExtension() {
+    Messages.FlutterError error =
+        assertThrows(
+            Messages.FlutterError.class,
+            () -> {
+              camera.startVideoRecording(null, "file.txt");
+            });
+    assertEquals("IOError", error.code);
   }
 
   @Test
@@ -663,7 +836,7 @@ public class CameraTest {
     camera.mediaRecorder = mockMediaRecorder;
     camera.recordingVideo = true;
     camera.videoRenderer = mockVideoRenderer;
-    SdkCapabilityChecker.SDK_VERSION = Build.VERSION_CODES.LOLLIPOP;
+    SdkCapabilityChecker.SDK_VERSION = Build.VERSION_CODES.N;
 
     final CameraProperties newCameraProperties = mock(CameraProperties.class);
     assertThrows(
@@ -705,7 +878,7 @@ public class CameraTest {
     when(cameraFlutterTexture.surfaceTexture()).thenReturn(mockSurfaceTexture);
     when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
 
-    camera.startPreview();
+    camera.startPreview(null);
     verify(mockVideoRenderer, times(1))
         .getInputSurface(); // stream pulled from videoRenderer's surface.
   }
@@ -730,7 +903,7 @@ public class CameraTest {
     when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
     when(mockImageReader.getSurface()).thenReturn(mock(Surface.class));
 
-    camera.startPreview();
+    camera.startPreview(null);
     verify(mockImageReader, times(2)) // we expect two calls to start regular preview.
         .getSurface(); // stream pulled from regular imageReader's surface.
   }
@@ -757,7 +930,7 @@ public class CameraTest {
     when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
     when(mockCameraProperties.getLensFacing()).thenReturn(CameraMetadata.LENS_FACING_FRONT);
 
-    camera.startPreview();
+    camera.startPreview(null);
     verify(mockVideoRenderer, times(1)).setRotation(180);
   }
 
@@ -798,15 +971,6 @@ public class CameraTest {
     assertThrows(
         Messages.FlutterError.class,
         () -> camera.setDescriptionWhileRecording(newCameraProperties));
-  }
-
-  @Test
-  public void
-      resumeVideoRecording_shouldSendVideoRecordingFailedErrorWhenVersionCodeSmallerThanN() {
-    camera.recordingVideo = true;
-    SdkCapabilityChecker.SDK_VERSION = 23;
-
-    assertThrows(Messages.FlutterError.class, camera::resumeVideoRecording);
   }
 
   @Test
@@ -893,9 +1057,9 @@ public class CameraTest {
 
     when(cameraFlutterTexture.surfaceTexture()).thenReturn(mockSurfaceTexture);
     when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
-    doNothing().when(cameraSpy).prepareRecording();
+    doNothing().when(cameraSpy).prepareRecording(any());
 
-    cameraSpy.startVideoRecording(null);
+    cameraSpy.startVideoRecording(null, null);
     verify(mockMediaRecorder, times(1))
         .getSurface(); // stream pulled from media recorder's surface.
     verify(
@@ -928,6 +1092,66 @@ public class CameraTest {
         .thenThrow(new CameraAccessException(0, ""));
     camera.setFocusMode(FocusMode.locked);
     verify(mockDartMessenger, times(1)).sendCameraErrorEvent(any());
+  }
+
+  @Test
+  public void createTriggerResetCallback_shouldResetTriggerOnCaptureCompleted() {
+    CaptureRequest.Key<Integer> triggerKey = CaptureRequest.CONTROL_AF_TRIGGER;
+    int idleValue = CameraMetadata.CONTROL_AF_TRIGGER_IDLE;
+
+    CameraCaptureSession.CaptureCallback callback =
+        camera.createTriggerResetCallback(triggerKey, idleValue);
+
+    callback.onCaptureCompleted(
+        mock(CameraCaptureSession.class),
+        mock(CaptureRequest.class),
+        mock(TotalCaptureResult.class));
+
+    verify(mockPreviewRequestBuilder, times(1)).set(triggerKey, idleValue);
+  }
+
+  @Test
+  public void createTriggerResetCallback_shouldResetTriggerOnCaptureFailed() {
+    CaptureRequest.Key<Integer> triggerKey = CaptureRequest.CONTROL_AF_TRIGGER;
+    int idleValue = CameraMetadata.CONTROL_AF_TRIGGER_IDLE;
+
+    CameraCaptureSession.CaptureCallback callback =
+        camera.createTriggerResetCallback(triggerKey, idleValue);
+
+    callback.onCaptureFailed(
+        mock(CameraCaptureSession.class), mock(CaptureRequest.class), mock(CaptureFailure.class));
+
+    verify(mockPreviewRequestBuilder, times(1)).set(triggerKey, idleValue);
+  }
+
+  @Test
+  public void createTriggerResetCallback_shouldResetAEPrecaptureTriggerOnCaptureCompleted() {
+    CaptureRequest.Key<Integer> triggerKey = CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER;
+    int idleValue = CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_IDLE;
+
+    CameraCaptureSession.CaptureCallback callback =
+        camera.createTriggerResetCallback(triggerKey, idleValue);
+
+    callback.onCaptureCompleted(
+        mock(CameraCaptureSession.class),
+        mock(CaptureRequest.class),
+        mock(TotalCaptureResult.class));
+
+    verify(mockPreviewRequestBuilder, times(1)).set(triggerKey, idleValue);
+  }
+
+  @Test
+  public void createTriggerResetCallback_shouldResetAEPrecaptureTriggerOnCaptureFailed() {
+    CaptureRequest.Key<Integer> triggerKey = CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER;
+    int idleValue = CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_IDLE;
+
+    CameraCaptureSession.CaptureCallback callback =
+        camera.createTriggerResetCallback(triggerKey, idleValue);
+
+    callback.onCaptureFailed(
+        mock(CameraCaptureSession.class), mock(CaptureRequest.class), mock(CaptureFailure.class));
+
+    verify(mockPreviewRequestBuilder, times(1)).set(triggerKey, idleValue);
   }
 
   @Test
@@ -1173,11 +1397,11 @@ public class CameraTest {
     final ResolutionPreset resolutionPreset = ResolutionPreset.high;
     final boolean enableAudio = true;
 
-    //region These parameters should be set in android MediaRecorder.
+    // region These parameters should be set in android MediaRecorder.
     final int fps = 15;
     final int videoBitrate = 200000;
     final int audioBitrate = 32000;
-    //endregion
+    // endregion
 
     when(mockCameraProperties.getCameraName()).thenReturn(cameraName);
 
@@ -1255,9 +1479,9 @@ public class CameraTest {
       assertNotNull(resolutionFeature);
       when(resolutionFeature.getPreviewSize()).thenReturn(mockSize);
 
-      camera.startVideoRecording(null);
+      camera.startVideoRecording(null, null);
 
-      //region Check that FPS parameter affects AE range at which the camera captures frames.
+      // region Check that FPS parameter affects AE range at which the camera captures frames.
       assertEquals(camera.cameraFeatures.getFpsRange().getValue().getLower(), Integer.valueOf(fps));
       assertEquals(camera.cameraFeatures.getFpsRange().getValue().getUpper(), Integer.valueOf(fps));
 
@@ -1266,16 +1490,24 @@ public class CameraTest {
               eq(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE),
               argThat(
                   (Range<Integer> range) -> range.getLower() == fps && range.getUpper() == fps));
-      //endregion
+      // endregion
 
       final MediaRecorder recorder = camera.mediaRecorder;
 
-      //region Check that parameters affects movies, written by MediaRecorder.
+      // region Check that parameters affects movies, written by MediaRecorder.
       verify(recorder).setVideoFrameRate(fps);
       verify(recorder).setAudioEncodingBitRate(audioBitrate);
       verify(recorder).setVideoEncodingBitRate(videoBitrate);
-      //endregion
+      // endregion
     }
+  }
+
+  @Test
+  public void setJpegImageQuality_shouldSetJpegQualityOnCaptureRequestBuilder() {
+    camera.setJpegImageQuality(75L);
+    camera.updateBuilderSettings(mockPreviewRequestBuilder);
+
+    verify(mockPreviewRequestBuilder, times(1)).set(CaptureRequest.JPEG_QUALITY, (byte) 75);
   }
 
   @Test
@@ -1289,6 +1521,63 @@ public class CameraTest {
     camera.pausePreview();
 
     verify(mockCaptureSession, never()).stopRepeating();
+  }
+
+  @SuppressWarnings("try")
+  @Test
+  public void stopVideoRecording_returnsVideoPath_evenIfTakePictureOverwroteCaptureFile()
+      throws Exception {
+    final String videoPath =
+        new File(System.getProperty("java.io.tmpdir"), "test_video.mp4").getAbsolutePath();
+
+    final MediaRecorder mockMediaRecorder = mock(MediaRecorder.class);
+    camera.mediaRecorder = mockMediaRecorder;
+    camera.recordingVideo = true;
+    camera.captureSession = mockCaptureSession;
+
+    // Avoid real preview restart work in stopVideoRecording.
+    Camera cameraSpy = spy(camera);
+    doNothing().when(cameraSpy).startPreview(any());
+
+    // prepareRecording sets videoCaptureFile to the .mp4 path.
+    try (MockedConstruction<MediaRecorderBuilder> mockedBuilder =
+        Mockito.mockConstruction(
+            MediaRecorderBuilder.class,
+            (mock, context) -> {
+              when(mock.setEnableAudio(anyBoolean())).thenReturn(mock);
+              when(mock.setMediaOrientation(anyInt())).thenReturn(mock);
+              when(mock.build()).thenReturn(mockMediaRecorder);
+            })) {
+      cameraSpy.prepareRecording(videoPath);
+    }
+
+    cameraSpy.pictureImageReader = mock(ImageReader.class);
+    @SuppressWarnings("unchecked")
+    final Messages.Result<String> result = mock(Messages.Result.class);
+    cameraSpy.takePicture(result);
+    verify(result, never()).error(any());
+
+    String resultPath = cameraSpy.stopVideoRecording();
+
+    // Assert: must still be the video path, not the JPEG from takePicture.
+    assertEquals(videoPath, resultPath);
+    assertFalse(resultPath.endsWith(".jpg"));
+    assertTrue(resultPath.endsWith(".mp4"));
+  }
+
+  @Test
+  public void stopVideoRecording_throwsWhenVideoCaptureFileIsNull() throws Exception {
+    camera.recordingVideo = true;
+    camera.mediaRecorder = mock(MediaRecorder.class);
+    camera.captureSession = mockCaptureSession;
+
+    Camera cameraSpy = spy(camera);
+    doNothing().when(cameraSpy).startPreview(any());
+
+    // videoCaptureFile left null
+    Messages.FlutterError error =
+        assertThrows(Messages.FlutterError.class, cameraSpy::stopVideoRecording);
+    assertEquals("videoRecordingFailed", error.code);
   }
 
   /// Allow to use `new android.util.Range(Integer, Integer)`
@@ -1421,6 +1710,11 @@ public class CameraTest {
     public NoiseReductionFeature createNoiseReductionFeature(
         @NonNull CameraProperties cameraProperties) {
       return mockNoiseReductionFeature;
+    }
+
+    @Override
+    public JpegQualityFeature createJpegQualityFeature(@NonNull CameraProperties cameraProperties) {
+      return new JpegQualityFeature(cameraProperties);
     }
   }
 }

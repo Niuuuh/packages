@@ -48,8 +48,9 @@ import 'package:google_identity_services_web/loader.dart' as gis;
 void main() async {
   await gis.loadWebSdk(); // Load the GIS SDK
   // The rest of your code...
-// ···
+  // ···
 }
+
 ```
 
 (Note that the above won't compile for mobile apps, so if you're developing a
@@ -93,10 +94,3 @@ Refer to the official documentation site for the latest browser compatibility
 information of the underlying JS SDK:
 
 * **Sign In With Google > [Supported browsers and platforms](https://developers.google.com/identity/gsi/web/guides/supported-browsers)**
-
-## Testing
-
-This web-only package uses `dart:test` to test its features. They can be run
-with `dart test -p chrome`.
-
-_(Look at `test/README.md` and `tool/run_tests.dart` for more info.)_

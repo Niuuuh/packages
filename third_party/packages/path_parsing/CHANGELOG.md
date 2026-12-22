@@ -1,6 +1,7 @@
 ## NEXT
 
-* Updates minimum supported SDK version to Flutter 3.22/Dart 3.4.
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Fixes deprecation lints and updates minimum vector_math dependency.
 
 ## 1.1.0
 

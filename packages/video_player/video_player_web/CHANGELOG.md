@@ -1,3 +1,17 @@
+## NEXT
+
+* Updates minimum supported SDK version to Flutter 3.44/Dart 3.12.
+* Updates the minimum supported `package:web` version to 1.0.0.
+
+## 2.4.0
+
+* Adds HTML5 video poster support as a VideoPlayerWebOptions.
+* Updates minimum supported SDK version to Flutter 3.27/Dart 3.6.
+
+## 2.3.5
+
+* Fixes blank first frame on iOS.
+
 ## 2.3.4
 
 * Adjusts the code to the new platform interface.

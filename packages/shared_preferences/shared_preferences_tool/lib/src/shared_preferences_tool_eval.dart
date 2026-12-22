@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -6,16 +6,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:devtools_app_shared/service.dart';
+import 'package:devtools_app_shared/utils.dart';
 import 'package:vm_service/vm_service.dart';
 
 import 'shared_preferences_state.dart';
 
 /// A representation of the keys in the shared preferences of the target debug
 /// session.
-typedef KeysResult = ({
-  List<String> asyncKeys,
-  List<String> legacyKeys,
-});
+typedef KeysResult = ({List<String> asyncKeys, List<String> legacyKeys});
 
 /// A class that provides methods to interact with the shared preferences
 /// of the target debug session.
@@ -25,10 +23,7 @@ class SharedPreferencesToolEval {
   /// Default constructor for [SharedPreferencesToolEval].
   /// Do not call this constructor directly.
   /// Use [SharedPreferencesStateNotifierProvider] instead.
-  SharedPreferencesToolEval(
-    this._service,
-    this._eval,
-  );
+  SharedPreferencesToolEval(this._service, this._eval);
 
   final VmService _service;
   final EvalOnDartLibrary _eval;
@@ -53,10 +48,7 @@ class SharedPreferencesToolEval {
       return (data[key]! as List<Object?>).cast();
     }
 
-    return (
-      asyncKeys: castList('asyncKeys'),
-      legacyKeys: castList('legacyKeys'),
-    );
+    return (asyncKeys: castList('asyncKeys'), legacyKeys: castList('legacyKeys'));
   }
 
   Future<Map<String, Object?>> _evalMethod({
@@ -64,8 +56,7 @@ class SharedPreferencesToolEval {
     required String eventKind,
     Disposable? isAlive,
   }) async {
-    final Completer<Map<String, Object?>> completer =
-        Completer<Map<String, Object?>>();
+    final completer = Completer<Map<String, Object?>>();
 
     late final StreamSubscription<Event> streamSubscription;
     streamSubscription = _service.onExtensionEvent.listen((Event event) {
@@ -77,10 +68,7 @@ class SharedPreferencesToolEval {
       }
     });
 
-    await _eval.eval(
-      'SharedPreferencesDevToolsExtensionData().$method',
-      isAlive: isAlive,
-    );
+    await _eval.eval('SharedPreferencesDevToolsExtensionData().$method', isAlive: isAlive);
 
     return completer.future;
   }
@@ -105,42 +93,27 @@ class SharedPreferencesToolEval {
     // gets interpreted as an int. If this was not and issue
     // we'd only need to do a simple pattern matching on value.
     return switch (kind) {
-      'int' => SharedPreferencesData.int(
-          value: value as int,
-        ),
-      'bool' => SharedPreferencesData.bool(
-          value: value as bool,
-        ),
-      'double' => SharedPreferencesData.double(
-          value: value as double,
-        ),
-      'String' => SharedPreferencesData.string(
-          value: value as String,
-        ),
+      'int' => SharedPreferencesData.int(value: value as int),
+      'bool' => SharedPreferencesData.bool(value: value as bool),
+      'double' => SharedPreferencesData.double(value: value as double),
+      'String' => SharedPreferencesData.string(value: value as String),
       String() when kind.contains('List') => SharedPreferencesData.stringList(
-          value: (value as List<Object?>).cast(),
-        ),
-      _ => throw UnsupportedError(
-          'Unsupported value type: $kind',
-        ),
+        value: (value as List<Object?>).cast(),
+      ),
+      _ => throw UnsupportedError('Unsupported value type: $kind'),
     };
   }
 
   /// Changes the value of the key in the shared preferences of the target debug
   /// session.
-  Future<void> changeValue(
-    String key,
-    SharedPreferencesData value,
-    bool legacy,
-  ) async {
+  Future<void> changeValue(String key, SharedPreferencesData value, bool legacy) async {
     _changeValueDisposable?.dispose();
     _changeValueDisposable = Disposable();
 
     final String serializedValue = jsonEncode(value.value);
     final String kind = value.kind;
     await _evalMethod(
-      method:
-          "requestValueChange('$key', '$serializedValue', '$kind', $legacy)",
+      method: "requestValueChange('$key', '$serializedValue', '$kind', $legacy)",
       eventKind: 'change_value',
       isAlive: _changeValueDisposable,
     );

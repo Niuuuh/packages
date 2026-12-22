@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -11,6 +11,7 @@ import '../geometry/matrix.dart';
 import '../geometry/path.dart';
 import '../image/image_info.dart';
 import '../paint.dart';
+import 'constants.dart';
 import 'parser.dart' show SvgAttributes;
 import 'visitor.dart';
 
@@ -54,8 +55,7 @@ abstract class Node {
   /// the [newAttributes] are from the parent.
   ///
   /// By default, returns this.
-  Node applyAttributes(SvgAttributes newAttributes, {bool replace = false}) =>
-      this;
+  Node applyAttributes(SvgAttributes newAttributes, {bool replace = false}) => this;
 }
 
 class _EmptyNode extends Node {
@@ -93,7 +93,7 @@ abstract class TransformableNode extends Node {
 abstract class AttributedNode extends TransformableNode {
   /// Constructs a new tree node with [attributes].
   AttributedNode(this.attributes, {AffineMatrix? precalculatedTransform})
-      : super(precalculatedTransform ?? attributes.transform);
+    : super(precalculatedTransform ?? attributes.transform);
 
   /// A collection of painting attributes.
   ///
@@ -117,9 +117,7 @@ class ViewportNode extends ParentNode {
     required this.height,
     required AffineMatrix transform,
     super.children,
-  }) : super(
-          precalculatedTransform: transform,
-        );
+  }) : super(precalculatedTransform: transform);
 
   /// The width of the viewport in pixels.
   final double width;
@@ -142,11 +140,8 @@ typedef NodeCallback = void Function(Node child);
 /// A node that contains children, transformed by [transform].
 class ParentNode extends AttributedNode {
   /// Creates a new [ParentNode].
-  ParentNode(
-    super.attributes, {
-    super.precalculatedTransform,
-    List<Node>? children,
-  }) : _children = children ?? <Node>[];
+  ParentNode(super.attributes, {super.precalculatedTransform, List<Node>? children})
+    : _children = children ?? <Node>[];
 
   /// The child nodes of this node.
   final List<Node> _children;
@@ -202,30 +197,33 @@ class ParentNode extends AttributedNode {
   }
 
   @override
-  AttributedNode applyAttributes(
-    SvgAttributes newAttributes, {
-    bool replace = false,
-  }) {
+  AttributedNode applyAttributes(SvgAttributes newAttributes, {bool replace = false}) {
     return ParentNode(
-      attributes.applyParent(newAttributes),
+      attributes.applyParent(
+        newAttributes,
+        filterIdOverride: replace ? (newAttributes.filterId ?? attributes.filterId) : null,
+      ),
       precalculatedTransform: transform,
     ).._children.addAll(_children);
   }
 
   /// Create the paint required to draw a save layer, or `null` if none is
   /// required.
-  Paint? createLayerPaint() {
-    final double? fillOpacity = attributes.fill?.opacity;
-    final bool needsLayer = (attributes.blendMode != null) ||
-        (fillOpacity != null && fillOpacity != 1.0 && fillOpacity != 0.0);
+  Paint? createLayerPaint({double? filterBlurX, double? filterBlurY}) {
+    final double? layerOpacity = attributes.fill?.opacity ?? attributes.opacity;
+    final bool needsLayer =
+        (attributes.blendMode != null) ||
+        (filterBlurX != null || filterBlurY != null) ||
+        (layerOpacity != null && layerOpacity != 1.0 && layerOpacity != 0.0);
 
     if (needsLayer) {
       return Paint(
         blendMode: attributes.blendMode,
-        fill: attributes.fill?.toFill(Rect.largest, transform) ??
-            Fill(
-              color: Color.opaqueBlack.withOpacity(fillOpacity ?? 1.0),
-            ),
+        filterBlurX: filterBlurX,
+        filterBlurY: filterBlurY,
+        fill:
+            attributes.fill?.toFill(Rect.largest, transform) ??
+            Fill(color: Color.opaqueBlack.withOpacity(layerOpacity ?? 1.0)),
       );
     }
     return null;
@@ -247,17 +245,31 @@ class TextPositionNode extends ParentNode {
   final bool reset;
 
   /// Computes a [TextPosition] to encode for this node.
-  TextPosition computeTextPosition(Rect bounds, AffineMatrix transform) {
+  ///
+  /// [parent] is the [TextPosition] of the enclosing text or tspan, if any.
+  TextPosition computeTextPosition(Rect bounds, AffineMatrix transform, {TextPosition? parent}) {
     final AffineMatrix computedTransform = concatTransform(transform);
 
-    double? x = attributes.x?.calculate(bounds.width);
-    double? y = attributes.y?.calculate(bounds.height);
-    double? dx = attributes.dx?.calculate(bounds.width);
-    double? dy = attributes.dy?.calculate(bounds.height);
+    final double fontSize = attributes.fontSize ?? kDefaultFontSize;
+    double? x = attributes.x?.calculate(bounds.width, fontSize: fontSize);
+    double? y = attributes.y?.calculate(bounds.height, fontSize: fontSize);
+    double? dx = attributes.dx?.calculate(bounds.width, fontSize: fontSize);
+    double? dy = attributes.dy?.calculate(bounds.height, fontSize: fontSize);
 
     final bool hasXY = x != null && y != null;
     final bool hasDxDy = dx != null && dy != null;
-    final bool consumeTransform = computedTransform == AffineMatrix.identity ||
+    // A tspan without its own position continues from the parent's position.
+    // If the parent already applied the transform to its position (its
+    // `transform` is null), the transform must not be applied again.
+    final bool inheritsConsumedTransform =
+        parent != null &&
+        parent.transform == null &&
+        x == null &&
+        y == null &&
+        dx == null &&
+        dy == null;
+    final bool consumeTransform =
+        computedTransform == AffineMatrix.identity ||
         (computedTransform.encodableInRect && (hasXY || hasDxDy));
 
     if (hasXY) {
@@ -282,7 +294,7 @@ class TextPositionNode extends ParentNode {
       dx: dx,
       dy: dy,
       reset: reset,
-      transform: consumeTransform ? null : computedTransform,
+      transform: (inheritsConsumedTransform || consumeTransform) ? null : computedTransform,
     );
   }
 
@@ -292,23 +304,22 @@ class TextPositionNode extends ParentNode {
   }
 
   @override
-  AttributedNode applyAttributes(
-    SvgAttributes newAttributes, {
-    bool replace = false,
-  }) {
-    return TextPositionNode(attributes.applyParent(newAttributes), reset: reset)
-      .._children.addAll(_children);
+  AttributedNode applyAttributes(SvgAttributes newAttributes, {bool replace = false}) {
+    return TextPositionNode(
+      attributes.applyParent(
+        newAttributes,
+        filterIdOverride: replace ? (newAttributes.filterId ?? attributes.filterId) : null,
+      ),
+      reset: reset,
+    ).._children.addAll(_children);
   }
 }
 
 /// A parent node that applies a save layer to its children.
 class SaveLayerNode extends ParentNode {
   /// Create a new [SaveLayerNode]
-  SaveLayerNode(
-    super.attributes, {
-    required this.paint,
-    super.children,
-  }) : super(precalculatedTransform: AffineMatrix.identity);
+  SaveLayerNode(super.attributes, {required this.paint, super.children})
+    : super(precalculatedTransform: AffineMatrix.identity);
 
   /// The paint to apply to the saved layer.
   final Paint paint;
@@ -423,30 +434,23 @@ class PathNode extends AttributedNode {
   /// Compute the paint used by this Path.
   Paint? computePaint(Rect bounds, AffineMatrix transform) {
     final Stroke? stroke = attributes.stroke?.toStroke(bounds, transform);
-    final Fill? fill = attributes.fill?.toFill(
-      bounds,
-      transform,
-      defaultColor: Color.opaqueBlack,
-    );
+    final Fill? fill = attributes.fill?.toFill(bounds, transform, defaultColor: Color.opaqueBlack);
     if (fill == null && stroke == null) {
       return null;
     }
-    return Paint(
-      blendMode: attributes.blendMode,
-      fill: fill,
-      stroke: stroke,
-    );
+    return Paint(blendMode: attributes.blendMode, fill: fill, stroke: stroke);
   }
 
   @override
-  AttributedNode applyAttributes(
-    SvgAttributes newAttributes, {
-    bool replace = false,
-  }) {
+  AttributedNode applyAttributes(SvgAttributes newAttributes, {bool replace = false}) {
     return PathNode(
       path,
       replace
-          ? newAttributes.applyParent(attributes, transformOverride: transform)
+          ? newAttributes.applyParent(
+              attributes,
+              transformOverride: transform,
+              filterIdOverride: newAttributes.filterId ?? attributes.filterId,
+            )
           : attributes.applyParent(newAttributes),
     );
   }
@@ -465,11 +469,7 @@ class PathNode extends AttributedNode {
 class DeferredNode extends AttributedNode {
   /// Creates a new deferred node with [attributes] that will call [resolver]
   /// with [refId] when visited.
-  DeferredNode(
-    super.attributes, {
-    required this.refId,
-    required this.resolver,
-  });
+  DeferredNode(super.attributes, {required this.refId, required this.resolver});
 
   /// The reference id to pass to [resolver].
   final String refId;
@@ -479,10 +479,7 @@ class DeferredNode extends AttributedNode {
   final Resolver<AttributedNode?> resolver;
 
   @override
-  AttributedNode applyAttributes(
-    SvgAttributes newAttributes, {
-    bool replace = false,
-  }) {
+  AttributedNode applyAttributes(SvgAttributes newAttributes, {bool replace = false}) {
     return DeferredNode(
       replace
           ? newAttributes.applyParent(attributes, transformOverride: transform)
@@ -507,27 +504,19 @@ class DeferredNode extends AttributedNode {
 /// parents applied.
 class TextNode extends AttributedNode {
   /// Create a new [TextNode] with the given [text].
-  TextNode(
-    this.text,
-    super.attributes,
-  );
+  TextNode(this.text, super.attributes);
 
   /// The text this node contains.
   final String text;
 
   /// Compute the [Paint] that this text node uses.
   Paint? computePaint(Rect bounds, AffineMatrix transform) {
-    final Fill? fill = attributes.fill
-        ?.toFill(bounds, transform, defaultColor: Color.opaqueBlack);
+    final Fill? fill = attributes.fill?.toFill(bounds, transform, defaultColor: Color.opaqueBlack);
     final Stroke? stroke = attributes.stroke?.toStroke(bounds, transform);
     if (fill == null && stroke == null) {
       return null;
     }
-    return Paint(
-      blendMode: attributes.blendMode,
-      fill: fill,
-      stroke: stroke,
-    );
+    return Paint(blendMode: attributes.blendMode, fill: fill, stroke: stroke);
   }
 
   /// Compute the [TextConfig] that this text node uses.
@@ -539,7 +528,7 @@ class TextNode extends AttributedNode {
       attributes.textAnchorMultiplier ?? 0,
       attributes.fontFamily,
       attributes.fontWeight ?? normalFontWeight,
-      attributes.fontSize ?? 16, // default in many browsers
+      attributes.fontSize ?? kDefaultFontSize,
       attributes.textDecoration ?? TextDecoration.none,
       attributes.textDecorationStyle ?? TextDecorationStyle.solid,
       attributes.textDecorationColor ?? Color.opaqueBlack,
@@ -547,17 +536,11 @@ class TextNode extends AttributedNode {
   }
 
   @override
-  AttributedNode applyAttributes(
-    SvgAttributes newAttributes, {
-    bool replace = false,
-  }) {
+  AttributedNode applyAttributes(SvgAttributes newAttributes, {bool replace = false}) {
     final SvgAttributes resolvedAttributes = replace
         ? newAttributes.applyParent(attributes, transformOverride: transform)
         : attributes.applyParent(newAttributes);
-    return TextNode(
-      text,
-      resolvedAttributes,
-    );
+    return TextNode(text, resolvedAttributes);
   }
 
   @override
@@ -575,11 +558,7 @@ class TextNode extends AttributedNode {
 /// parents applied.
 class ImageNode extends AttributedNode {
   /// Create a new [ImageNode] with the given [text].
-  ImageNode(
-    this.data,
-    this.format,
-    super.attributes,
-  );
+  ImageNode(this.data, this.format, super.attributes);
 
   /// The image data this node contains.
   final Uint8List data;
@@ -588,10 +567,7 @@ class ImageNode extends AttributedNode {
   final ImageFormat format;
 
   @override
-  AttributedNode applyAttributes(
-    SvgAttributes newAttributes, {
-    bool replace = false,
-  }) {
+  AttributedNode applyAttributes(SvgAttributes newAttributes, {bool replace = false}) {
     return ImageNode(
       data,
       format,

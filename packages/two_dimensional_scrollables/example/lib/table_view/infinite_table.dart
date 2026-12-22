@@ -1,8 +1,8 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 /// The class demonstrating an infinite number of rows and columns in
@@ -46,9 +46,7 @@ class _InfiniteExampleState extends State<InfiniteTableExample> {
               }
             });
           },
-          child: Text(
-            'Make columns ${_columnCount == null ? 'fixed' : 'infinite'}',
-          ),
+          child: Text('Make columns ${_columnCount == null ? 'fixed' : 'infinite'}'),
         ),
         const SizedBox.square(dimension: 10),
         Text(
@@ -65,27 +63,22 @@ class _InfiniteExampleState extends State<InfiniteTableExample> {
               }
             });
           },
-          child: Text(
-            'Make rows ${_rowCount == null ? 'fixed' : 'infinite'}',
-          ),
+          child: Text('Make rows ${_rowCount == null ? 'fixed' : 'infinite'}'),
         ),
       ],
     );
   }
 
   TableViewCell _buildCell(BuildContext context, TableVicinity vicinity) {
-    final Color boxColor =
-        switch ((vicinity.row.isEven, vicinity.column.isEven)) {
+    final Color boxColor = switch ((vicinity.row.isEven, vicinity.column.isEven)) {
       (true, false) || (false, true) => Colors.white,
       (false, false) => Colors.indigo[100]!,
-      (true, true) => Colors.indigo[200]!
+      (true, true) => Colors.indigo[200]!,
     };
     return TableViewCell(
       child: ColoredBox(
         color: boxColor,
-        child: Center(
-          child: Text('${vicinity.column}:${vicinity.row}'),
-        ),
+        child: Center(child: Text('${vicinity.column}:${vicinity.row}')),
       ),
     );
   }

@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -13,7 +13,9 @@ import 'delegate.dart';
 import 'information_provider.dart';
 import 'logging.dart';
 import 'match.dart';
+import 'misc/constants.dart';
 import 'misc/inherited_router.dart';
+import 'on_enter.dart';
 import 'parser.dart';
 import 'route.dart';
 import 'state.dart';
@@ -21,11 +23,22 @@ import 'state.dart';
 /// The function signature of [GoRouter.onException].
 ///
 /// Use `state.error` to access the exception.
-typedef GoExceptionHandler = void Function(
-  BuildContext context,
-  GoRouterState state,
-  GoRouter router,
-);
+typedef GoExceptionHandler =
+    void Function(BuildContext context, GoRouterState state, GoRouter router);
+
+/// The signature for the top-level [onEnter] callback.
+///
+/// This callback receives the [BuildContext], the current navigation state,
+/// the state being navigated to, and a reference to the [GoRouter] instance.
+/// It returns a [FutureOr<OnEnterResult>] which should resolve to [Allow] if navigation
+/// is allowed, or [Block] to block navigation.
+typedef OnEnter =
+    FutureOr<OnEnterResult> Function(
+      BuildContext context,
+      GoRouterState currentState,
+      GoRouterState nextState,
+      GoRouter goRouter,
+    );
 
 /// A set of parameters that defines routing in GoRouter.
 ///
@@ -41,13 +54,12 @@ class RoutingConfig {
   /// The [routes] must not be empty.
   const RoutingConfig({
     required this.routes,
+    this.onEnter,
     this.redirect = _defaultRedirect,
     this.redirectLimit = 5,
   });
 
-  static FutureOr<String?> _defaultRedirect(
-          BuildContext context, GoRouterState state) =>
-      null;
+  static FutureOr<String?> _defaultRedirect(BuildContext context, GoRouterState state) => null;
 
   /// The supported routes.
   ///
@@ -65,13 +77,60 @@ class RoutingConfig {
   /// implemented), a re-evaluation will be triggered when the [InheritedWidget]
   /// changes.
   ///
-  /// See [GoRouter].
+  /// This legacy callback remains supported alongside [onEnter]. If both are
+  /// provided, [onEnter] executes first and may block the navigation. When
+  /// allowed, this callback runs once per navigation cycle before any
+  /// route-level redirects.
   final GoRouterRedirect redirect;
 
   /// The maximum number of redirection allowed.
   ///
   /// See [GoRouter].
   final int redirectLimit;
+
+  /// A callback invoked for every incoming route before it is processed.
+  ///
+  /// This callback allows you to control navigation by inspecting the incoming
+  /// route and conditionally preventing the navigation. Return [Allow] to proceed
+  /// with navigation or [Block] to cancel it. Both can optionally include an
+  /// `then` callback for deferred actions.
+  ///
+  /// When a deep link opens the app and `onEnter` returns [Block], GoRouter
+  /// will stay on the current route or redirect to the initial route.
+  ///
+  /// [onEnter] is evaluated exactly once per navigation, against the literal
+  /// URI being navigated to. It runs strictly before both the legacy top-level
+  /// [redirect] and any [GoRoute.redirect] chains, and is not re-invoked as
+  /// those redirects resolve intermediate locations. This means `next.uri.path`
+  /// will never equal a path that is only reached through a redirect callback.
+  ///
+  /// For example, given a route at `/` that redirects to `/a`, an [onEnter] guard
+  /// checking if `next` equals `/a` will never match when navigating to `/`,
+  /// because `next` reflects the pre-redirect target (`/`). If you need to guard
+  /// a location that only exists as a redirect destination, put that check inside
+  /// a `redirect` callback instead (top-level or route-level) -- `redirect`
+  /// callbacks see each resolved hop in the chain as they produce it. Reserve
+  /// [onEnter] for guarding the literal, user- or app-initiated navigation
+  /// target (deep links, [GoRouter.go] or [GoRouter.push] calls, etc.).
+  ///
+  /// Example:
+  /// ```dart
+  /// final GoRouter router = GoRouter(
+  ///   routes: [...],
+  ///   onEnter: (BuildContext context, GoRouterState current,
+  ///             GoRouterState next, GoRouter router) async {
+  ///     if (next.uri.path == '/login' && isUserLoggedIn()) {
+  ///       return const Block.stop(); // Prevent navigation to /login
+  ///     }
+  ///     if (next.uri.path == '/protected' && !isUserLoggedIn()) {
+  ///       // Block and redirect to login
+  ///       return Block.then(() => router.go('/login?from=${next.uri}'));
+  ///     }
+  ///     return const Allow(); // Allow navigation
+  ///   },
+  /// );
+  /// ```
+  final OnEnter? onEnter;
 }
 
 /// The route configuration for the app.
@@ -79,9 +138,23 @@ class RoutingConfig {
 /// The `routes` list specifies the top-level routes for the app. It must not be
 /// empty and must contain an [GoRoute] to match `/`.
 ///
+/// Create the router once, for example in a top-level variable or in a
+/// [State] object (and call [dispose] in [State.dispose]), and reuse it
+/// across rebuilds. Do not create it in a `build` method, because each
+/// rebuild would create a new router and the app can lose its current
+/// navigation state. The previous router would also never be disposed, which
+/// can leak its listeners and resources.
+///
 /// See the [Get
 /// started](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/main.dart)
 /// example, which shows an app with a simple route configuration.
+///
+/// The [onEnter] callback allows intercepting navigation before routes are
+/// processed. Return [Allow] to proceed or [Block] to prevent navigation.
+/// Order of operations:
+/// 1) `onEnter` (your guard) - can block navigation
+/// 2) If allowed: legacy top-level `redirect` - runs in same navigation cycle
+/// 3) route-level `GoRoute.redirect`
 ///
 /// The [redirect] callback allows the app to redirect to a new location.
 /// Alternatively, you can specify a redirect for an individual route using
@@ -89,6 +162,16 @@ class RoutingConfig {
 /// used during the redirection (which is how `of` methods are usually
 /// implemented), a re-evaluation will be triggered when the [InheritedWidget]
 /// changes.
+///
+/// To re-run redirects when app state changes without a navigation, such as
+/// when the user signs out, pass a `refreshListenable`. Each time it notifies
+/// its listeners, the current location is processed again: [RoutingConfig.onEnter]
+/// is called, and if it allows the navigation, [RoutingConfig.redirect] and
+/// [RouteBase.redirect] are called again. GoRouter does not dispose the
+/// `refreshListenable`. Calling [refresh] triggers the same re-evaluation
+/// manually. See
+/// [Redirection](https://pub.dev/documentation/go_router/latest/topics/Redirection-topic.html)
+/// for an example.
 ///
 /// To handle exceptions, use one of `onException`, `errorBuilder`, or
 /// `errorPageBuilder`. The `onException` is called when an exception is thrown.
@@ -115,20 +198,35 @@ class RoutingConfig {
 /// {@category Deep linking}
 /// {@category Error handling}
 /// {@category Named routes}
+/// {@category State restoration}
 class GoRouter implements RouterConfig<RouteMatchList> {
   /// Default constructor to configure a GoRouter with a routes builder
   /// and an error page builder.
   ///
   /// The `routes` must not be null and must contain an [GoRouter] to match `/`.
+  ///
+  /// {@template go_router.GoRouter.refreshListenable}
+  /// If `refreshListenable` is provided, GoRouter processes the current location
+  /// again each time it notifies its listeners, so `onEnter` and the redirect
+  /// callbacks run again. GoRouter does not dispose it. See also [refresh],
+  /// which triggers the same re-evaluation manually.
+  /// {@endtemplate}
+  ///
+  /// Create the router once, for example in a top-level variable or in a
+  /// [State] object (and call [dispose] in [State.dispose]), and reuse it
+  /// across rebuilds. Do not create it in a `build` method, because each
+  /// rebuild would create a new router and the app can lose its current
+  /// navigation state.
   factory GoRouter({
     required List<RouteBase> routes,
+    OnEnter? onEnter,
     Codec<Object?, Object?>? extraCodec,
     GoExceptionHandler? onException,
     GoRouterPageBuilder? errorPageBuilder,
     GoRouterWidgetBuilder? errorBuilder,
     GoRouterRedirect? redirect,
-    Listenable? refreshListenable,
     int redirectLimit = 5,
+    Listenable? refreshListenable,
     bool routerNeglect = false,
     String? initialLocation,
     bool overridePlatformDefaultLocation = false,
@@ -142,9 +240,11 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     return GoRouter.routingConfig(
       routingConfig: _ConstantRoutingConfig(
         RoutingConfig(
-            routes: routes,
-            redirect: redirect ?? RoutingConfig._defaultRedirect,
-            redirectLimit: redirectLimit),
+          routes: routes,
+          redirect: redirect ?? RoutingConfig._defaultRedirect,
+          onEnter: onEnter,
+          redirectLimit: redirectLimit,
+        ),
       ),
       extraCodec: extraCodec,
       onException: onException,
@@ -165,9 +265,17 @@ class GoRouter implements RouterConfig<RouteMatchList> {
 
   /// Creates a [GoRouter] with a dynamic [RoutingConfig].
   ///
+  /// As with the default constructor, create the router once outside `build`
+  /// and reuse it across rebuilds. If a [State] object owns the router, call
+  /// [dispose] in [State.dispose]. The router listens to `routingConfig` until
+  /// [dispose] is called, so recreating it on rebuild can leak listeners as
+  /// well as lose the current navigation state.
+  ///
   /// See [routing_config.dart](https://github.com/flutter/packages/blob/main/packages/go_router/example/lib/routing_config.dart).
+  ///
+  /// {@macro go_router.GoRouter.refreshListenable}
   GoRouter.routingConfig({
-    required ValueListenable<RoutingConfig> routingConfig,
+    required this._routingConfig,
     Codec<Object?, Object?>? extraCodec,
     GoExceptionHandler? onException,
     GoRouterPageBuilder? errorPageBuilder,
@@ -177,25 +285,27 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     String? initialLocation,
     this.overridePlatformDefaultLocation = false,
     Object? initialExtra,
-    List<NavigatorObserver>? observers,
+    this.observers,
     bool debugLogDiagnostics = false,
     GlobalKey<NavigatorState>? navigatorKey,
     String? restorationScopeId,
     bool requestFocus = true,
-  })  : _routingConfig = routingConfig,
-        backButtonDispatcher = RootBackButtonDispatcher(),
-        assert(
-          initialExtra == null || initialLocation != null,
-          'initialLocation must be set in order to use initialExtra',
-        ),
-        assert(!overridePlatformDefaultLocation || initialLocation != null,
-            'Initial location must be set to override platform default'),
-        assert(
-            (onException == null ? 0 : 1) +
-                    (errorPageBuilder == null ? 0 : 1) +
-                    (errorBuilder == null ? 0 : 1) <
-                2,
-            'Only one of onException, errorPageBuilder, or errorBuilder can be provided.') {
+  }) : backButtonDispatcher = RootBackButtonDispatcher(),
+       assert(
+         initialExtra == null || initialLocation != null,
+         'initialLocation must be set in order to use initialExtra',
+       ),
+       assert(
+         !overridePlatformDefaultLocation || initialLocation != null,
+         'Initial location must be set to override platform default',
+       ),
+       assert(
+         (onException == null ? 0 : 1) +
+                 (errorPageBuilder == null ? 0 : 1) +
+                 (errorBuilder == null ? 0 : 1) <
+             2,
+         'Only one of onException, errorPageBuilder, or errorBuilder can be provided.',
+       ) {
     setLogging(enabled: debugLogDiagnostics);
     WidgetsFlutterBinding.ensureInitialized();
 
@@ -206,16 +316,31 @@ class GoRouter implements RouterConfig<RouteMatchList> {
       _routingConfig,
       navigatorKey: navigatorKey,
       extraCodec: extraCodec,
+      router: this,
     );
 
     final ParserExceptionHandler? parserExceptionHandler;
     if (onException != null) {
-      parserExceptionHandler =
-          (BuildContext context, RouteMatchList routeMatchList) {
-        onException(context,
-            configuration.buildTopLevelGoRouterState(routeMatchList), this);
-        // Avoid updating GoRouterDelegate if onException is provided.
-        return routerDelegate.currentConfiguration;
+      parserExceptionHandler = (BuildContext context, RouteMatchList routeMatchList) {
+        final GoRouterState state = configuration.buildTopLevelGoRouterState(routeMatchList);
+        if (configuration.topOnEnter == null) {
+          onException(context, state, this);
+        } else {
+          // With onEnter, parser completion crosses an async boundary. Invoking
+          // onException before the parser returns can start a re-entrant
+          // navigation before Flutter's Router captures the outer transaction,
+          // allowing the outer result to overwrite the recovery navigation.
+          scheduleMicrotask(() {
+            if (context.mounted) {
+              onException(context, state, this);
+            }
+          });
+        }
+
+        // Preserve any committed route or error configuration. If none exists,
+        // let the parser's error result establish a valid configuration.
+        final RouteMatchList current = routerDelegate.currentConfiguration;
+        return current.isNotEmpty || current.isError ? current : routeMatchList;
       };
     } else {
       parserExceptionHandler = null;
@@ -224,6 +349,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     routeInformationParser = GoRouteInformationParser(
       onParserException: parserExceptionHandler,
       configuration: configuration,
+      router: this,
     );
 
     routeInformationProvider = GoRouteInformationProvider(
@@ -238,9 +364,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
       errorPageBuilder: errorPageBuilder,
       errorBuilder: errorBuilder,
       routerNeglect: routerNeglect,
-      observers: <NavigatorObserver>[
-        ...observers ?? <NavigatorObserver>[],
-      ],
+      observers: <NavigatorObserver>[...observers ?? <NavigatorObserver>[]],
       restorationScopeId: restorationScopeId,
       requestFocus: requestFocus,
       // wrap the returned Navigator to enable GoRouter.of(context).go() et al,
@@ -280,7 +404,9 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// against setting this value to true, as the URL of the top-most [GoRoute]
   /// is not always deeplink-able.
   ///
-  /// This option only affects web platform.
+  /// This option is not limited to the web. It changes the location GoRouter
+  /// reports on all platforms, which also affects how relative locations such
+  /// as `./details` are resolved.
   static bool optionURLReflectsImperativeAPIs = false;
 
   /// The route configuration used in go_router.
@@ -301,6 +427,9 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// The route information parser used by [GoRouter].
   @override
   late final GoRouteInformationParser routeInformationParser;
+
+  /// The navigator observers used by [GoRouter].
+  final List<NavigatorObserver>? observers;
 
   void _handleRoutingConfigChanged() {
     // Reparse is needed to update its builder
@@ -331,16 +460,17 @@ class GoRouter implements RouterConfig<RouteMatchList> {
 
   /// Get a location from route name and parameters.
   /// This is useful for redirecting to a named location.
-  String namedLocation(String name,
-          {Map<String, String> pathParameters = const <String, String>{},
-          Map<String, dynamic> queryParameters = const <String, dynamic>{},
-          String? fragment}) =>
-      configuration.namedLocation(
-        name,
-        pathParameters: pathParameters,
-        queryParameters: queryParameters,
-        fragment: fragment,
-      );
+  String namedLocation(
+    String name, {
+    Map<String, String> pathParameters = const <String, String>{},
+    Map<String, dynamic> queryParameters = const <String, dynamic>{},
+    String? fragment,
+  }) => configuration.namedLocation(
+    name,
+    pathParameters: pathParameters,
+    queryParameters: queryParameters,
+    fragment: fragment,
+  );
 
   /// Navigate to a URI location w/ optional query parameters, e.g.
   /// `/family/f2/person/p1?color=blue`
@@ -352,10 +482,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// Restore the RouteMatchList
   void restore(RouteMatchList matchList) {
     log('restoring ${matchList.uri}');
-    routeInformationProvider.restore(
-      matchList.uri.toString(),
-      matchList: matchList,
-    );
+    routeInformationProvider.restore(matchList.uri.toString(), matchList: matchList);
   }
 
   /// Navigate to a named route w/ optional parameters, e.g.
@@ -368,13 +495,14 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     Object? extra,
     String? fragment,
   }) =>
-
-      /// Construct location with optional fragment, using null-safe navigation
+      // Construct location with optional fragment
       go(
-        namedLocation(name,
-            pathParameters: pathParameters,
-            queryParameters: queryParameters,
-            fragment: fragment),
+        namedLocation(
+          name,
+          pathParameters: pathParameters,
+          queryParameters: queryParameters,
+          fragment: fragment,
+        ),
         extra: extra,
       );
 
@@ -403,12 +531,10 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     Map<String, String> pathParameters = const <String, String>{},
     Map<String, dynamic> queryParameters = const <String, dynamic>{},
     Object? extra,
-  }) =>
-      push<T>(
-        namedLocation(name,
-            pathParameters: pathParameters, queryParameters: queryParameters),
-        extra: extra,
-      );
+  }) => push<T>(
+    namedLocation(name, pathParameters: pathParameters, queryParameters: queryParameters),
+    extra: extra,
+  );
 
   /// Replaces the top-most page of the page stack with the given URL location
   /// w/ optional query parameters, e.g. `/family/f2/person/p1?color=blue`.
@@ -419,8 +545,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   /// * [replace] which replaces the top-most page of the page stack but treats
   ///   it as the same page. The page key will be reused. This will preserve the
   ///   state and not run any page animation.
-  Future<T?> pushReplacement<T extends Object?>(String location,
-      {Object? extra}) {
+  Future<T?> pushReplacement<T extends Object?>(String location, {Object? extra}) {
     log('pushReplacement $location');
     return routeInformationProvider.pushReplacement<T>(
       location,
@@ -443,8 +568,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     Object? extra,
   }) {
     return pushReplacement<T>(
-      namedLocation(name,
-          pathParameters: pathParameters, queryParameters: queryParameters),
+      namedLocation(name, pathParameters: pathParameters, queryParameters: queryParameters),
       extra: extra,
     );
   }
@@ -486,8 +610,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
     Object? extra,
   }) {
     return replace(
-      namedLocation(name,
-          pathParameters: pathParameters, queryParameters: queryParameters),
+      namedLocation(name, pathParameters: pathParameters, queryParameters: queryParameters),
       extra: extra,
     );
   }
@@ -496,12 +619,21 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   ///
   /// If the top-most route is a pop up or dialog, this method pops it instead
   /// of any GoRoute under it.
+  ///
+  /// Ensure that the `value` of `routeInformationProvider` is synced
+  ///  with `routerDelegate.currentConfiguration`.
   void pop<T extends Object?>([T? result]) {
     assert(() {
       log('popping ${routerDelegate.currentConfiguration.uri}');
       return true;
     }());
+    final RouteMatchList configBeforePop = routerDelegate.currentConfiguration;
     routerDelegate.pop<T>(result);
+    // Only restore when the pop completed synchronously (no onExit).
+    // If deferred, currentConfiguration is still the same instance.
+    if (!identical(routerDelegate.currentConfiguration, configBeforePop)) {
+      restore(routerDelegate.currentConfiguration);
+    }
   }
 
   /// Refresh the route.
@@ -514,22 +646,25 @@ class GoRouter implements RouterConfig<RouteMatchList> {
   }
 
   /// Find the current GoRouter in the widget tree.
-  ///
-  /// This method throws when it is called during redirects.
   static GoRouter of(BuildContext context) {
-    final GoRouter? inherited = maybeOf(context);
-    assert(inherited != null, 'No GoRouter found in context');
-    return inherited!;
+    final GoRouter? router = maybeOf(context);
+    if (router == null) {
+      throw FlutterError('No GoRouter found in context');
+    }
+    return router;
   }
 
   /// The current GoRouter in the widget tree, if any.
-  ///
-  /// This method returns null when it is called during redirects.
   static GoRouter? maybeOf(BuildContext context) {
-    final InheritedGoRouter? inherited = context
-        .getElementForInheritedWidgetOfExactType<InheritedGoRouter>()
-        ?.widget as InheritedGoRouter?;
-    return inherited?.goRouter;
+    final inherited =
+        context.getElementForInheritedWidgetOfExactType<InheritedGoRouter>()?.widget
+            as InheritedGoRouter?;
+    if (inherited != null) {
+      return inherited.goRouter;
+    }
+
+    // Check if we're in a redirect context
+    return Zone.current[currentRouterKey] as GoRouter?;
   }
 
   /// Disposes resource created by this object.
@@ -545,18 +680,11 @@ class GoRouter implements RouterConfig<RouteMatchList> {
       // verified by assert() during the initialization.
       return initialLocation!;
     }
-    Uri platformDefaultUri = Uri.parse(
-      WidgetsBinding.instance.platformDispatcher.defaultRouteName,
-    );
+    Uri platformDefaultUri = Uri.parse(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
     if (platformDefaultUri.hasEmptyPath) {
-      // TODO(chunhtai): Clean up this once `RouteInformation.uri` is available
-      // in packages repo.
-      platformDefaultUri = Uri(
-        path: '/',
-        queryParameters: platformDefaultUri.queryParameters,
-      );
+      platformDefaultUri = platformDefaultUri.replace(path: '/');
     }
-    final String platformDefault = platformDefaultUri.toString();
+    final platformDefault = platformDefaultUri.toString();
     if (initialLocation == null) {
       return platformDefault;
     } else if (platformDefault == '/') {
@@ -570,6 +698,7 @@ class GoRouter implements RouterConfig<RouteMatchList> {
 /// A routing config that is never going to change.
 class _ConstantRoutingConfig extends ValueListenable<RoutingConfig> {
   const _ConstantRoutingConfig(this.value);
+
   @override
   void addListener(VoidCallback listener) {
     // Intentionally empty because listener will never be called.

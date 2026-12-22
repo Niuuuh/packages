@@ -1,16 +1,17 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 import 'package:pigeon/pigeon.dart';
 
-@ConfigurePigeon(PigeonOptions(
-  dartOut: 'lib/src/sk2_pigeon.g.dart',
-  dartTestOut: 'test/sk2_test_api.g.dart',
-  swiftOut:
-      'darwin/in_app_purchase_storekit/Sources/in_app_purchase_storekit/StoreKit2/sk2_pigeon.g.swift',
-  copyrightHeader: 'pigeons/copyright.txt',
-))
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/src/sk2_pigeon.g.dart',
+    swiftOut:
+        'darwin/in_app_purchase_storekit/Sources/in_app_purchase_storekit/StoreKit2/StoreKit2Messages.g.swift',
+    copyrightHeader: 'pigeons/copyright.txt',
+  ),
+)
 enum SK2ProductTypeMessage {
   /// A consumable in-app purchase.
   consumable,
@@ -22,16 +23,12 @@ enum SK2ProductTypeMessage {
   nonRenewable,
 
   /// An auto-renewable subscription.
-  autoRenewable
+  autoRenewable,
 }
 
-enum SK2SubscriptionOfferTypeMessage { introductory, promotional }
+enum SK2SubscriptionOfferTypeMessage { introductory, promotional, winBack }
 
-enum SK2SubscriptionOfferPaymentModeMessage {
-  payAsYouGo,
-  payUpFront,
-  freeTrial,
-}
+enum SK2SubscriptionOfferPaymentModeMessage { payAsYouGo, payUpFront, freeTrial }
 
 class SK2SubscriptionOfferMessage {
   const SK2SubscriptionOfferMessage({
@@ -82,15 +79,16 @@ class SK2SubscriptionInfoMessage {
 /// A Pigeon message class representing a Product
 /// https://developer.apple.com/documentation/storekit/product
 class SK2ProductMessage {
-  const SK2ProductMessage(
-      {required this.id,
-      required this.displayName,
-      required this.displayPrice,
-      required this.description,
-      required this.price,
-      required this.type,
-      this.subscription,
-      required this.priceLocale});
+  const SK2ProductMessage({
+    required this.displayName,
+    required this.displayPrice,
+    required this.id,
+    required this.localizedDescription,
+    required this.price,
+    required this.priceLocale,
+    required this.type,
+    this.subscription,
+  });
 
   /// The unique product identifier.
   final String id;
@@ -99,7 +97,7 @@ class SK2ProductMessage {
   final String displayName;
 
   /// The localized description of the product.
-  final String description;
+  final String localizedDescription;
 
   /// The localized string representation of the product price, suitable for display.
   final double price;
@@ -118,62 +116,117 @@ class SK2ProductMessage {
 }
 
 class SK2PriceLocaleMessage {
-  SK2PriceLocaleMessage({
-    required this.currencyCode,
-    required this.currencySymbol,
-  });
+  SK2PriceLocaleMessage({required this.currencyCode, required this.currencySymbol});
 
   final String currencyCode;
   final String currencySymbol;
+}
+
+/// A Pigeon message class representing a Signature
+/// https://developer.apple.com/documentation/storekit/product/subscriptionoffer/signature
+class SK2SubscriptionOfferSignatureMessage {
+  SK2SubscriptionOfferSignatureMessage({
+    required this.keyID,
+    required this.nonce,
+    required this.timestamp,
+    required this.signature,
+  });
+
+  final String keyID;
+  final String nonce;
+  final int timestamp;
+  final String signature;
+}
+
+class SK2SubscriptionOfferPurchaseMessage {
+  SK2SubscriptionOfferPurchaseMessage({
+    required this.promotionalOfferId,
+    required this.promotionalOfferSignature,
+  });
+
+  final String promotionalOfferId;
+  final SK2SubscriptionOfferSignatureMessage promotionalOfferSignature;
 }
 
 class SK2ProductPurchaseOptionsMessage {
   SK2ProductPurchaseOptionsMessage({
     this.appAccountToken,
     this.quantity = 1,
+    this.promotionalOffer,
+    this.winBackOfferId,
+    this.introductoryOfferEligibilityCompactJWS,
   });
+
   final String? appAccountToken;
   final int? quantity;
+  final SK2SubscriptionOfferPurchaseMessage? promotionalOffer;
+  final String? winBackOfferId;
+
+  /// A compact JWS, signed by the developer's server, that sets the customer's
+  /// eligibility for an introductory offer on this purchase.
+  ///
+  /// This is passed to StoreKit verbatim; it is never parsed or validated
+  /// client-side.
+  final String? introductoryOfferEligibilityCompactJWS;
 }
 
 class SK2TransactionMessage {
-  SK2TransactionMessage(
-      {required this.id,
-      required this.originalId,
-      required this.productId,
-      required this.purchaseDate,
-      this.expirationDate,
-      this.purchasedQuantity = 1,
-      this.appAccountToken,
-      this.error,
-      this.receiptData,
-      this.jsonRepresentation,
-      this.restoring = false});
+  SK2TransactionMessage({
+    required this.id,
+    required this.originalId,
+    required this.productId,
+    this.purchaseDate,
+    this.expirationDate,
+    this.purchasedQuantity = 1,
+    this.appAccountToken,
+    this.error,
+    this.receiptData,
+    this.jsonRepresentation,
+    required this.status,
+  });
   final int id;
   final int originalId;
   final String productId;
-  final String purchaseDate;
-  final String? expirationDate;
+  final double? purchaseDate;
+  final double? expirationDate;
   final int purchasedQuantity;
   final String? appAccountToken;
-  final bool restoring;
   final String? receiptData;
   final SK2ErrorMessage? error;
   final String? jsonRepresentation;
+
+  /// The status of this purchase transaction.
+  /// Set by native side to communicate the result state to Dart layer.
+  final SK2PurchaseStatusMessage status;
 }
 
 class SK2ErrorMessage {
-  const SK2ErrorMessage(
-      {required this.code, required this.domain, required this.userInfo});
+  const SK2ErrorMessage({required this.code, required this.domain, required this.userInfo});
 
   final int code;
   final String domain;
   final Map<String, Object>? userInfo;
 }
 
-enum SK2ProductPurchaseResultMessage { success, userCancelled, pending }
+enum SK2ProductPurchaseResultMessage { success, unverified, userCancelled, pending }
 
-@HostApi(dartHostTestHandler: 'TestInAppPurchase2Api')
+/// The status of a purchase transaction.
+/// Used to communicate the result state to Dart layer via purchaseStream.
+enum SK2PurchaseStatusMessage {
+  /// Purchase completed successfully.
+  purchased,
+
+  /// Purchase is pending (e.g., Ask to Buy).
+  pending,
+
+  /// Purchase was cancelled by the user.
+  cancelled,
+
+  /// Purchase was restored.
+  restored,
+}
+
+@HostApi()
 abstract class InAppPurchase2API {
   // https://developer.apple.com/documentation/storekit/appstore/3822277-canmakepayments
   bool canMakePayments();
@@ -184,11 +237,22 @@ abstract class InAppPurchase2API {
 
   // https://developer.apple.com/documentation/storekit/product/3791971-purchase
   @async
-  SK2ProductPurchaseResultMessage purchase(String id,
-      {SK2ProductPurchaseOptionsMessage? options});
+  SK2ProductPurchaseResultMessage purchase(String id, {SK2ProductPurchaseOptionsMessage? options});
+
+  @async
+  bool isWinBackOfferEligible(String productId, String offerId);
+
+  @async
+  bool isIntroductoryOfferEligible(String productId);
 
   @async
   List<SK2TransactionMessage> transactions();
+
+  @async
+  List<SK2TransactionMessage> unfinishedTransactions();
+
+  @async
+  List<SK2TransactionMessage> currentEntitlements();
 
   @async
   void finish(int id);
@@ -199,6 +263,18 @@ abstract class InAppPurchase2API {
 
   @async
   void restorePurchases();
+
+  @async
+  String countryCode();
+
+  @async
+  void sync();
+
+  @async
+  void presentOfferCodeRedeemSheet();
+
+  @async
+  void showManageSubscriptions();
 }
 
 @FlutterApi()

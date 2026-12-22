@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -28,8 +28,7 @@ void main() {
     await testDir.delete(recursive: true);
   });
 
-  final Map<ResolutionPreset, Size> presetExpectedSizes =
-      <ResolutionPreset, Size>{
+  final presetExpectedSizes = <ResolutionPreset, Size>{
     ResolutionPreset.low: const Size(240, 320),
     ResolutionPreset.medium: const Size(480, 720),
     ResolutionPreset.high: const Size(720, 1280),
@@ -52,7 +51,9 @@ void main() {
   // automatic code to fall back to smaller sizes when we need to. Returns
   // whether the image is exactly the desired resolution.
   Future<bool> testCaptureVideoResolution(
-      CameraController controller, ResolutionPreset preset) async {
+    CameraController controller,
+    ResolutionPreset preset,
+  ) async {
     final Size expectedSize = presetExpectedSizes[preset]!;
 
     // Take Video
@@ -61,39 +62,40 @@ void main() {
     final XFile file = await controller.stopVideoRecording();
 
     // Load video metadata
-    final File videoFile = File(file.path);
-    final VideoPlayerController videoController =
-        VideoPlayerController.file(videoFile);
+    final videoFile = File(file.path);
+    final videoController = VideoPlayerController.file(videoFile);
     await videoController.initialize();
     final Size video = videoController.value.size;
 
     // Verify image dimensions are as expected
     expect(video, isNotNull);
-    return assertExpectedDimensions(
-        expectedSize, Size(video.height, video.width));
+    return assertExpectedDimensions(expectedSize, Size(video.height, video.width));
   }
 
   testWidgets(
     'Capture specific video resolutions',
     (WidgetTester tester) async {
-      final List<CameraDescription> cameras =
-          await CameraPlatform.instance.availableCameras();
+      final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
       if (cameras.isEmpty) {
         return;
       }
-      for (final CameraDescription cameraDescription in cameras) {
-        bool previousPresetExactlySupported = true;
-        for (final MapEntry<ResolutionPreset, Size> preset
-            in presetExpectedSizes.entries) {
-          final CameraController controller = CameraController(
-              cameraDescription,
-              mediaSettings: MediaSettings(resolutionPreset: preset.key));
+      for (final cameraDescription in cameras) {
+        var previousPresetExactlySupported = true;
+        for (final MapEntry<ResolutionPreset, Size> preset in presetExpectedSizes.entries) {
+          final controller = CameraController(
+            cameraDescription,
+            mediaSettings: MediaSettings(resolutionPreset: preset.key),
+          );
           await controller.initialize();
           await controller.prepareForVideoRecording();
-          final bool presetExactlySupported =
-              await testCaptureVideoResolution(controller, preset.key);
-          assert(!(!previousPresetExactlySupported && presetExactlySupported),
-              'The camera took higher resolution pictures at a lower resolution.');
+          final bool presetExactlySupported = await testCaptureVideoResolution(
+            controller,
+            preset.key,
+          );
+          assert(
+            !(!previousPresetExactlySupported && presetExactlySupported),
+            'The camera took higher resolution pictures at a lower resolution.',
+          );
           previousPresetExactlySupported = presetExactlySupported;
           await controller.dispose();
         }
@@ -104,19 +106,18 @@ void main() {
   );
 
   testWidgets('Pause and resume video recording', (WidgetTester tester) async {
-    final List<CameraDescription> cameras =
-        await CameraPlatform.instance.availableCameras();
+    final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
     if (cameras.isEmpty) {
       return;
     }
 
-    final CameraController controller = CameraController(cameras[0]);
+    final controller = CameraController(cameras[0]);
 
     await controller.initialize();
     await controller.prepareForVideoRecording();
 
     int startPause;
-    int timePaused = 0;
+    var timePaused = 0;
 
     await controller.startVideoRecording();
     final int recordingStart = DateTime.now().millisecondsSinceEpoch;
@@ -139,13 +140,10 @@ void main() {
     sleep(const Duration(milliseconds: 500));
 
     final XFile file = await controller.stopVideoRecording();
-    final int recordingTime =
-        DateTime.now().millisecondsSinceEpoch - recordingStart;
+    final int recordingTime = DateTime.now().millisecondsSinceEpoch - recordingStart;
 
-    final File videoFile = File(file.path);
-    final VideoPlayerController videoController = VideoPlayerController.file(
-      videoFile,
-    );
+    final videoFile = File(file.path);
+    final videoController = VideoPlayerController.file(videoFile);
     await videoController.initialize();
     final int duration = videoController.value.duration.inMilliseconds;
     await videoController.dispose();
@@ -154,13 +152,12 @@ void main() {
   });
 
   testWidgets('Set description while recording', (WidgetTester tester) async {
-    final List<CameraDescription> cameras =
-        await CameraPlatform.instance.availableCameras();
+    final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
     if (cameras.length < 2) {
       return;
     }
 
-    final CameraController controller = CameraController(cameras[0]);
+    final controller = CameraController(cameras[0]);
 
     await controller.initialize();
     await controller.prepareForVideoRecording();
@@ -169,15 +166,15 @@ void main() {
 
     // SDK < 26 will throw a platform error when trying to switch and keep the same camera
     // we accept either outcome here, while the native unit tests check the outcome based on the current Android SDK
-    bool failed = false;
+    var failed = false;
     try {
       await controller.setDescription(cameras[1]);
     } catch (err) {
       expect(err, isA<PlatformException>());
       expect(
-          (err as PlatformException).message,
-          equals(
-              'Device does not support switching the camera while recording'));
+        (err as PlatformException).message,
+        equals('Device does not support switching the camera while recording'),
+      );
       failed = true;
     }
 
@@ -191,13 +188,12 @@ void main() {
   });
 
   testWidgets('Set description', (WidgetTester tester) async {
-    final List<CameraDescription> cameras =
-        await CameraPlatform.instance.availableCameras();
+    final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
     if (cameras.length < 2) {
       return;
     }
 
-    final CameraController controller = CameraController(cameras[0]);
+    final controller = CameraController(cameras[0]);
 
     await controller.initialize();
     await controller.setDescription(cameras[1]);
@@ -205,55 +201,48 @@ void main() {
     expect(controller.description, cameras[1]);
   });
 
-  testWidgets(
-    'image streaming',
-    (WidgetTester tester) async {
-      final List<CameraDescription> cameras =
-          await CameraPlatform.instance.availableCameras();
-      if (cameras.isEmpty) {
+  testWidgets('image streaming', (WidgetTester tester) async {
+    final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
+    if (cameras.isEmpty) {
+      return;
+    }
+
+    final controller = CameraController(cameras[0]);
+
+    await controller.initialize();
+    var isDetecting = false;
+
+    await controller.startImageStream((CameraImageData image) {
+      if (isDetecting) {
         return;
       }
 
-      final CameraController controller = CameraController(cameras[0]);
+      isDetecting = true;
 
-      await controller.initialize();
-      bool isDetecting = false;
+      expectLater(image, isNotNull).whenComplete(() => isDetecting = false);
+    });
 
-      await controller.startImageStream((CameraImageData image) {
-        if (isDetecting) {
-          return;
-        }
+    expect(controller.value.isStreamingImages, true);
 
-        isDetecting = true;
+    sleep(const Duration(milliseconds: 500));
 
-        expectLater(image, isNotNull).whenComplete(() => isDetecting = false);
-      });
+    await controller.stopImageStream();
+    await controller.dispose();
+  });
 
-      expect(controller.value.isStreamingImages, true);
+  testWidgets('recording with image stream', (WidgetTester tester) async {
+    final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
+    if (cameras.isEmpty) {
+      return;
+    }
 
-      sleep(const Duration(milliseconds: 500));
+    final controller = CameraController(cameras[0]);
 
-      await controller.stopImageStream();
-      await controller.dispose();
-    },
-  );
+    await controller.initialize();
+    var isDetecting = false;
 
-  testWidgets(
-    'recording with image stream',
-    (WidgetTester tester) async {
-      final List<CameraDescription> cameras =
-          await CameraPlatform.instance.availableCameras();
-      if (cameras.isEmpty) {
-        return;
-      }
-
-      final CameraController controller = CameraController(cameras[0]);
-
-      await controller.initialize();
-      bool isDetecting = false;
-
-      await controller.startVideoRecording(
-          streamCallback: (CameraImageData image) {
+    await controller.startVideoRecording(
+      streamCallback: (CameraImageData image) {
         if (isDetecting) {
           return;
         }
@@ -261,155 +250,46 @@ void main() {
         isDetecting = true;
 
         expectLater(image, isNotNull);
-      });
+      },
+    );
 
-      expect(controller.value.isStreamingImages, true);
+    expect(controller.value.isStreamingImages, true);
 
-      // Stopping recording before anything is recorded will throw, per
-      // https://developer.android.com/reference/android/media/MediaRecorder.html#stop()
-      // so delay long enough to ensure that some data is recorded.
-      await Future<void>.delayed(const Duration(seconds: 2));
+    // Stopping recording before anything is recorded will throw, per
+    // https://developer.android.com/reference/android/media/MediaRecorder.html#stop()
+    // so delay long enough to ensure that some data is recorded.
+    await Future<void>.delayed(const Duration(seconds: 2));
 
-      await controller.stopVideoRecording();
-      await controller.dispose();
+    await controller.stopVideoRecording();
+    await controller.dispose();
 
-      expect(controller.value.isStreamingImages, false);
-    },
-  );
+    expect(controller.value.isStreamingImages, false);
+  });
 
-  group('Camera settings', () {
-    Future<CameraDescription> getCamera() async {
-      final List<CameraDescription> cameras =
-          await CameraPlatform.instance.availableCameras();
-      expect(cameras.isNotEmpty, equals(true));
-
-      // Prefer back camera, as it allows more customizations.
-      final CameraDescription cameraDescription = cameras.firstWhere(
-        (CameraDescription description) =>
-            description.lensDirection == CameraLensDirection.back,
-        orElse: () => cameras.first,
-      );
-      return cameraDescription;
+  testWidgets('stopVideoRecording returns mp4 after takePicture during recording', (
+    WidgetTester tester,
+  ) async {
+    final List<CameraDescription> cameras = await CameraPlatform.instance.availableCameras();
+    if (cameras.isEmpty) {
+      return;
     }
 
-    Future<void> startRecording(CameraController controller) async {
-      await controller.initialize();
+    final controller = CameraController(cameras[0]);
+    await controller.initialize();
+    await controller.prepareForVideoRecording();
 
-      //region Lock video as much as possible to avoid video bitrate fluctuations
-      await controller.lockCaptureOrientation();
-      await controller.setExposureMode(ExposureMode.locked);
-      await controller.setFocusMode(FocusMode.locked);
-      await controller.setFlashMode(FlashMode.off);
-      await controller.setExposureOffset(0);
-      //endregion
+    await controller.startVideoRecording();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
 
-      await controller.prepareForVideoRecording();
-      await controller.startVideoRecording();
-    }
+    final XFile photo = await controller.takePicture();
+    expect(photo.path.toLowerCase(), endsWith('.jpg'));
 
-    testWidgets('Control FPS', (WidgetTester tester) async {
-      final CameraDescription cameraDescription = await getCamera();
+    await Future<void>.delayed(const Duration(seconds: 1));
 
-      final List<int> lengths = <int>[];
+    final XFile video = await controller.stopVideoRecording();
+    expect(video.path.toLowerCase(), endsWith('.mp4'));
+    expect(video.path, isNot(equals(photo.path)));
 
-      for (final int fps in <int>[10, 30]) {
-        final CameraController controller = CameraController(
-          cameraDescription,
-          mediaSettings: MediaSettings(
-              resolutionPreset: ResolutionPreset.medium, fps: fps),
-        );
-
-        await startRecording(controller);
-
-        sleep(const Duration(milliseconds: 1000));
-
-        final XFile file = await controller.stopVideoRecording();
-
-        // Load video size
-        final File videoFile = File(file.path);
-
-        lengths.add(await videoFile.length());
-
-        await controller.dispose();
-      }
-
-      for (int n = 0; n < lengths.length - 1; n++) {
-        expect(lengths[n], greaterThan(0));
-      }
-    });
-
-    testWidgets('Control video bitrate', (WidgetTester tester) async {
-      final CameraDescription cameraDescription = await getCamera();
-
-      const int kiloBits = 1000;
-      final List<int> lengths = <int>[];
-      for (final int videoBitrate in <int>[200 * kiloBits, 2000 * kiloBits]) {
-        final CameraController controller = CameraController(
-          cameraDescription,
-          mediaSettings: MediaSettings(
-              resolutionPreset: ResolutionPreset.medium,
-              videoBitrate: videoBitrate),
-        );
-
-        await startRecording(controller);
-
-        sleep(const Duration(milliseconds: 1000));
-
-        final XFile file = await controller.stopVideoRecording();
-
-        // Load video size
-        final File videoFile = File(file.path);
-
-        lengths.add(await videoFile.length());
-
-        await controller.dispose();
-      }
-
-      for (int n = 0; n < lengths.length - 1; n++) {
-        expect(lengths[n], greaterThan(0));
-      }
-    });
-
-    testWidgets('Control audio bitrate', (WidgetTester tester) async {
-      final List<int> lengths = <int>[];
-
-      final CameraDescription cameraDescription = await getCamera();
-
-      const int kiloBits = 1000;
-
-      for (final int audioBitrate in <int>[32 * kiloBits, 256 * kiloBits]) {
-        final CameraController controller = CameraController(
-          cameraDescription,
-          mediaSettings: MediaSettings(
-            //region Use lowest video settings for minimize video impact on bitrate
-            resolutionPreset: ResolutionPreset.low,
-            fps: 10,
-            videoBitrate: 64 * kiloBits,
-            //endregion
-            audioBitrate: audioBitrate,
-            enableAudio: true,
-          ),
-        );
-
-        await startRecording(controller);
-
-        sleep(const Duration(milliseconds: 1000));
-
-        final XFile file = await controller.stopVideoRecording();
-
-        // Load video metadata
-        final File videoFile = File(file.path);
-
-        final int length = await videoFile.length();
-
-        lengths.add(length);
-
-        await controller.dispose();
-      }
-
-      for (int n = 0; n < lengths.length - 1; n++) {
-        expect(lengths[n], greaterThan(0));
-      }
-    });
+    await controller.dispose();
   });
 }

@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -35,10 +35,7 @@ typedef TreeViewNodeBuilder<T> = Widget Function(
 class TreeVicinity extends ChildVicinity {
   /// Creates a reference to a [TreeRow] in a [TreeView], with the [xIndex] and
   /// [yIndex] converted to terms of [depth] and [row], respectively.
-  const TreeVicinity({
-    required int depth,
-    required int row,
-  }) : super(xIndex: depth, yIndex: row);
+  const TreeVicinity({required int depth, required int row}) : super(xIndex: depth, yIndex: row);
 
   /// The row index of the [TreeRow] in the [TreeView].
   ///
@@ -91,23 +88,21 @@ typedef TreeVicinityToRowBuilder = TreeRow Function(TreeVicinity);
 ///
 /// The [rowCount] is determined by the number of active nodes in the
 /// [TreeView].
-class TreeRowBuilderDelegate extends TwoDimensionalChildBuilderDelegate
-    with TreeRowDelegateMixin {
+class TreeRowBuilderDelegate extends TwoDimensionalChildBuilderDelegate with TreeRowDelegateMixin {
   /// Creates a lazy building delegate to use with a [TreeView].
   TreeRowBuilderDelegate({
     required int rowCount,
     super.addAutomaticKeepAlives,
     required TwoDimensionalIndexedWidgetBuilder nodeBuilder,
-    required TreeVicinityToRowBuilder rowBuilder,
-  })  : assert(rowCount >= 0),
-        _rowBuilder = rowBuilder,
-        super(
-          builder: nodeBuilder,
-          // No maxXIndex, since we do not know the max depth.
-          maxYIndex: rowCount - 1,
-          // repaintBoundaries handled by TreeView
-          addRepaintBoundaries: false,
-        );
+    required this._rowBuilder,
+  }) : assert(rowCount >= 0),
+       super(
+         builder: nodeBuilder,
+         // No maxXIndex, since we do not know the max depth.
+         maxYIndex: rowCount - 1,
+         // repaintBoundaries handled by TreeView
+         addRepaintBoundaries: false,
+       );
 
   @override
   int get rowCount => maxYIndex! + 1;

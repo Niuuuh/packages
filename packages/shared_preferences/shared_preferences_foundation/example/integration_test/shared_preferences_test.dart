@@ -1,7 +1,10 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences_foundation/shared_preferences_foundation.dart';
@@ -13,7 +16,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('SharedPreferencesAsyncFoundation', () {
-    const Map<String, Object> flutterTestValues = <String, Object>{
+    const flutterTestValues = <String, Object>{
       'flutter.String': 'hello world',
       'flutter.Bool': true,
       'flutter.Int': 42,
@@ -21,7 +24,7 @@ void main() {
       'flutter.StringList': <String>['foo', 'bar'],
     };
 
-    const Map<String, Object> prefixTestValues = <String, Object>{
+    const prefixTestValues = <String, Object>{
       'prefix.String': 'hello world',
       'prefix.Bool': true,
       'prefix.Int': 42,
@@ -29,7 +32,7 @@ void main() {
       'prefix.StringList': <String>['foo', 'bar'],
     };
 
-    const Map<String, Object> nonPrefixTestValues = <String, Object>{
+    const nonPrefixTestValues = <String, Object>{
       'String': 'hello world',
       'Bool': true,
       'Int': 42,
@@ -37,7 +40,7 @@ void main() {
       'StringList': <String>['foo', 'bar'],
     };
 
-    final Map<String, Object> allTestValues = <String, Object>{};
+    final allTestValues = <String, Object>{};
 
     allTestValues.addAll(flutterTestValues);
     allTestValues.addAll(prefixTestValues);
@@ -50,11 +53,7 @@ void main() {
     });
 
     tearDown(() async {
-      await preferences.clearWithParameters(
-        ClearParameters(
-          filter: PreferencesFilter(prefix: ''),
-        ),
-      );
+      await preferences.clearWithParameters(ClearParameters(filter: PreferencesFilter(prefix: '')));
     });
 
     group('withPrefix', () {
@@ -71,26 +70,24 @@ void main() {
 
       testWidgets('getAllWithPrefix', (WidgetTester _) async {
         await Future.wait(<Future<bool>>[
+          preferences.setValue('String', 'prefix.String', allTestValues['prefix.String']!),
+          preferences.setValue('Bool', 'prefix.Bool', allTestValues['prefix.Bool']!),
+          preferences.setValue('Int', 'prefix.Int', allTestValues['prefix.Int']!),
+          preferences.setValue('Double', 'prefix.Double', allTestValues['prefix.Double']!),
           preferences.setValue(
-              'String', 'prefix.String', allTestValues['prefix.String']!),
+            'StringList',
+            'prefix.StringList',
+            allTestValues['prefix.StringList']!,
+          ),
+          preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!),
+          preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
+          preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!),
+          preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!),
           preferences.setValue(
-              'Bool', 'prefix.Bool', allTestValues['prefix.Bool']!),
-          preferences.setValue(
-              'Int', 'prefix.Int', allTestValues['prefix.Int']!),
-          preferences.setValue(
-              'Double', 'prefix.Double', allTestValues['prefix.Double']!),
-          preferences.setValue('StringList', 'prefix.StringList',
-              allTestValues['prefix.StringList']!),
-          preferences.setValue(
-              'String', 'flutter.String', allTestValues['flutter.String']!),
-          preferences.setValue(
-              'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
-          preferences.setValue(
-              'Int', 'flutter.Int', allTestValues['flutter.Int']!),
-          preferences.setValue(
-              'Double', 'flutter.Double', allTestValues['flutter.Double']!),
-          preferences.setValue('StringList', 'flutter.StringList',
-              allTestValues['flutter.StringList']!)
+            'StringList',
+            'flutter.StringList',
+            allTestValues['flutter.StringList']!,
+          ),
         ]);
         final Map<String, Object> values =
             // ignore: deprecated_member_use
@@ -104,26 +101,24 @@ void main() {
 
       testWidgets('clearWithPrefix', (WidgetTester _) async {
         await Future.wait(<Future<bool>>[
+          preferences.setValue('String', 'prefix.String', allTestValues['prefix.String']!),
+          preferences.setValue('Bool', 'prefix.Bool', allTestValues['prefix.Bool']!),
+          preferences.setValue('Int', 'prefix.Int', allTestValues['prefix.Int']!),
+          preferences.setValue('Double', 'prefix.Double', allTestValues['prefix.Double']!),
           preferences.setValue(
-              'String', 'prefix.String', allTestValues['prefix.String']!),
+            'StringList',
+            'prefix.StringList',
+            allTestValues['prefix.StringList']!,
+          ),
+          preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!),
+          preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
+          preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!),
+          preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!),
           preferences.setValue(
-              'Bool', 'prefix.Bool', allTestValues['prefix.Bool']!),
-          preferences.setValue(
-              'Int', 'prefix.Int', allTestValues['prefix.Int']!),
-          preferences.setValue(
-              'Double', 'prefix.Double', allTestValues['prefix.Double']!),
-          preferences.setValue('StringList', 'prefix.StringList',
-              allTestValues['prefix.StringList']!),
-          preferences.setValue(
-              'String', 'flutter.String', allTestValues['flutter.String']!),
-          preferences.setValue(
-              'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
-          preferences.setValue(
-              'Int', 'flutter.Int', allTestValues['flutter.Int']!),
-          preferences.setValue(
-              'Double', 'flutter.Double', allTestValues['flutter.Double']!),
-          preferences.setValue('StringList', 'flutter.StringList',
-              allTestValues['flutter.StringList']!)
+            'StringList',
+            'flutter.StringList',
+            allTestValues['flutter.StringList']!,
+          ),
         ]);
         // ignore: deprecated_member_use
         await preferences.clearWithPrefix('prefix.');
@@ -141,8 +136,7 @@ void main() {
         expect(values['flutter.Bool'], allTestValues['flutter.Bool']);
         expect(values['flutter.Int'], allTestValues['flutter.Int']);
         expect(values['flutter.Double'], allTestValues['flutter.Double']);
-        expect(
-            values['flutter.StringList'], allTestValues['flutter.StringList']);
+        expect(values['flutter.StringList'], allTestValues['flutter.StringList']);
       });
 
       testWidgets('getAllWithNoPrefix', (WidgetTester _) async {
@@ -151,18 +145,16 @@ void main() {
           preferences.setValue('Bool', 'Bool', allTestValues['Bool']!),
           preferences.setValue('Int', 'Int', allTestValues['Int']!),
           preferences.setValue('Double', 'Double', allTestValues['Double']!),
+          preferences.setValue('StringList', 'StringList', allTestValues['StringList']!),
+          preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!),
+          preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
+          preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!),
+          preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!),
           preferences.setValue(
-              'StringList', 'StringList', allTestValues['StringList']!),
-          preferences.setValue(
-              'String', 'flutter.String', allTestValues['flutter.String']!),
-          preferences.setValue(
-              'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
-          preferences.setValue(
-              'Int', 'flutter.Int', allTestValues['flutter.Int']!),
-          preferences.setValue(
-              'Double', 'flutter.Double', allTestValues['flutter.Double']!),
-          preferences.setValue('StringList', 'flutter.StringList',
-              allTestValues['flutter.StringList']!)
+            'StringList',
+            'flutter.StringList',
+            allTestValues['flutter.StringList']!,
+          ),
         ]);
         final Map<String, Object> values =
             // ignore: deprecated_member_use
@@ -176,8 +168,7 @@ void main() {
         expect(values['flutter.Bool'], allTestValues['flutter.Bool']);
         expect(values['flutter.Int'], allTestValues['flutter.Int']);
         expect(values['flutter.Double'], allTestValues['flutter.Double']);
-        expect(
-            values['flutter.StringList'], allTestValues['flutter.StringList']);
+        expect(values['flutter.StringList'], allTestValues['flutter.StringList']);
       });
 
       testWidgets('clearWithNoPrefix', (WidgetTester _) async {
@@ -186,18 +177,16 @@ void main() {
           preferences.setValue('Bool', 'Bool', allTestValues['Bool']!),
           preferences.setValue('Int', 'Int', allTestValues['Int']!),
           preferences.setValue('Double', 'Double', allTestValues['Double']!),
+          preferences.setValue('StringList', 'StringList', allTestValues['StringList']!),
+          preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!),
+          preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
+          preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!),
+          preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!),
           preferences.setValue(
-              'StringList', 'StringList', allTestValues['StringList']!),
-          preferences.setValue(
-              'String', 'flutter.String', allTestValues['flutter.String']!),
-          preferences.setValue(
-              'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!),
-          preferences.setValue(
-              'Int', 'flutter.Int', allTestValues['flutter.Int']!),
-          preferences.setValue(
-              'Double', 'flutter.Double', allTestValues['flutter.Double']!),
-          preferences.setValue('StringList', 'flutter.StringList',
-              allTestValues['flutter.StringList']!)
+            'StringList',
+            'flutter.StringList',
+            allTestValues['flutter.StringList']!,
+          ),
         ]);
         // ignore: deprecated_member_use
         await preferences.clearWithPrefix('');
@@ -219,11 +208,8 @@ void main() {
 
     group('withParameters', () {
       testWidgets('reading', (WidgetTester _) async {
-        final Map<String, Object> values =
-            await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: ''),
-          ),
+        final Map<String, Object> values = await preferences.getAllWithParameters(
+          GetAllParameters(filter: PreferencesFilter(prefix: '')),
         );
         expect(values['String'], isNull);
         expect(values['Bool'], isNull);
@@ -233,43 +219,35 @@ void main() {
       });
 
       Future<void> addData() async {
-        await preferences.setValue(
-            'String', 'String', allTestValues['String']!);
+        await preferences.setValue('String', 'String', allTestValues['String']!);
         await preferences.setValue('Bool', 'Bool', allTestValues['Bool']!);
         await preferences.setValue('Int', 'Int', allTestValues['Int']!);
+        await preferences.setValue('Double', 'Double', allTestValues['Double']!);
+        await preferences.setValue('StringList', 'StringList', allTestValues['StringList']!);
+        await preferences.setValue('String', 'prefix.String', allTestValues['prefix.String']!);
+        await preferences.setValue('Bool', 'prefix.Bool', allTestValues['prefix.Bool']!);
+        await preferences.setValue('Int', 'prefix.Int', allTestValues['prefix.Int']!);
+        await preferences.setValue('Double', 'prefix.Double', allTestValues['prefix.Double']!);
         await preferences.setValue(
-            'Double', 'Double', allTestValues['Double']!);
+          'StringList',
+          'prefix.StringList',
+          allTestValues['prefix.StringList']!,
+        );
+        await preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!);
+        await preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!);
+        await preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!);
+        await preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!);
         await preferences.setValue(
-            'StringList', 'StringList', allTestValues['StringList']!);
-        await preferences.setValue(
-            'String', 'prefix.String', allTestValues['prefix.String']!);
-        await preferences.setValue(
-            'Bool', 'prefix.Bool', allTestValues['prefix.Bool']!);
-        await preferences.setValue(
-            'Int', 'prefix.Int', allTestValues['prefix.Int']!);
-        await preferences.setValue(
-            'Double', 'prefix.Double', allTestValues['prefix.Double']!);
-        await preferences.setValue('StringList', 'prefix.StringList',
-            allTestValues['prefix.StringList']!);
-        await preferences.setValue(
-            'String', 'flutter.String', allTestValues['flutter.String']!);
-        await preferences.setValue(
-            'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!);
-        await preferences.setValue(
-            'Int', 'flutter.Int', allTestValues['flutter.Int']!);
-        await preferences.setValue(
-            'Double', 'flutter.Double', allTestValues['flutter.Double']!);
-        await preferences.setValue('StringList', 'flutter.StringList',
-            allTestValues['flutter.StringList']!);
+          'StringList',
+          'flutter.StringList',
+          allTestValues['flutter.StringList']!,
+        );
       }
 
       testWidgets('get all with prefix', (WidgetTester _) async {
         await addData();
-        final Map<String, Object> values =
-            await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: 'prefix.'),
-          ),
+        final Map<String, Object> values = await preferences.getAllWithParameters(
+          GetAllParameters(filter: PreferencesFilter(prefix: 'prefix.')),
         );
         expect(values['prefix.String'], allTestValues['prefix.String']);
         expect(values['prefix.Bool'], allTestValues['prefix.Bool']);
@@ -280,13 +258,9 @@ void main() {
 
       testWidgets('get all with allow list', (WidgetTester _) async {
         await addData();
-        final Map<String, Object> values =
-            await preferences.getAllWithParameters(
+        final Map<String, Object> values = await preferences.getAllWithParameters(
           GetAllParameters(
-            filter: PreferencesFilter(
-              prefix: 'prefix.',
-              allowList: <String>{'prefix.String'},
-            ),
+            filter: PreferencesFilter(prefix: 'prefix.', allowList: <String>{'prefix.String'}),
           ),
         );
         expect(values['prefix.String'], allTestValues['prefix.String']);
@@ -298,11 +272,8 @@ void main() {
 
       testWidgets('getAllWithNoPrefix', (WidgetTester _) async {
         await addData();
-        final Map<String, Object> values =
-            await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: ''),
-          ),
+        final Map<String, Object> values = await preferences.getAllWithParameters(
+          GetAllParameters(filter: PreferencesFilter(prefix: '')),
         );
         expect(values['String'], allTestValues['String']);
         expect(values['Bool'], allTestValues['Bool']);
@@ -313,21 +284,16 @@ void main() {
         expect(values['flutter.Bool'], allTestValues['flutter.Bool']);
         expect(values['flutter.Int'], allTestValues['flutter.Int']);
         expect(values['flutter.Double'], allTestValues['flutter.Double']);
-        expect(
-            values['flutter.StringList'], allTestValues['flutter.StringList']);
+        expect(values['flutter.StringList'], allTestValues['flutter.StringList']);
       });
 
       testWidgets('clearWithParameters', (WidgetTester _) async {
         await addData();
         await preferences.clearWithParameters(
-          ClearParameters(
-            filter: PreferencesFilter(prefix: 'prefix.'),
-          ),
+          ClearParameters(filter: PreferencesFilter(prefix: 'prefix.')),
         );
         Map<String, Object> values = await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: 'prefix.'),
-          ),
+          GetAllParameters(filter: PreferencesFilter(prefix: 'prefix.')),
         );
         expect(values['prefix.String'], null);
         expect(values['prefix.Bool'], null);
@@ -335,33 +301,24 @@ void main() {
         expect(values['prefix.Double'], null);
         expect(values['prefix.StringList'], null);
         values = await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: 'flutter.'),
-          ),
+          GetAllParameters(filter: PreferencesFilter(prefix: 'flutter.')),
         );
         expect(values['flutter.String'], allTestValues['flutter.String']);
         expect(values['flutter.Bool'], allTestValues['flutter.Bool']);
         expect(values['flutter.Int'], allTestValues['flutter.Int']);
         expect(values['flutter.Double'], allTestValues['flutter.Double']);
-        expect(
-            values['flutter.StringList'], allTestValues['flutter.StringList']);
+        expect(values['flutter.StringList'], allTestValues['flutter.StringList']);
       });
 
-      testWidgets('clearWithParameters with allow list',
-          (WidgetTester _) async {
+      testWidgets('clearWithParameters with allow list', (WidgetTester _) async {
         await addData();
         await preferences.clearWithParameters(
           ClearParameters(
-            filter: PreferencesFilter(
-              prefix: 'prefix.',
-              allowList: <String>{'prefix.StringList'},
-            ),
+            filter: PreferencesFilter(prefix: 'prefix.', allowList: <String>{'prefix.StringList'}),
           ),
         );
         Map<String, Object> values = await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: 'prefix.'),
-          ),
+          GetAllParameters(filter: PreferencesFilter(prefix: 'prefix.')),
         );
         expect(values['prefix.String'], allTestValues['prefix.String']);
         expect(values['prefix.Bool'], allTestValues['prefix.Bool']);
@@ -369,30 +326,22 @@ void main() {
         expect(values['prefix.Double'], allTestValues['prefix.Double']);
         expect(values['prefix.StringList'], null);
         values = await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: 'flutter.'),
-          ),
+          GetAllParameters(filter: PreferencesFilter(prefix: 'flutter.')),
         );
         expect(values['flutter.String'], allTestValues['flutter.String']);
         expect(values['flutter.Bool'], allTestValues['flutter.Bool']);
         expect(values['flutter.Int'], allTestValues['flutter.Int']);
         expect(values['flutter.Double'], allTestValues['flutter.Double']);
-        expect(
-            values['flutter.StringList'], allTestValues['flutter.StringList']);
+        expect(values['flutter.StringList'], allTestValues['flutter.StringList']);
       });
 
       testWidgets('clearWithNoPrefix', (WidgetTester _) async {
         await addData();
         await preferences.clearWithParameters(
-          ClearParameters(
-            filter: PreferencesFilter(prefix: ''),
-          ),
+          ClearParameters(filter: PreferencesFilter(prefix: '')),
         );
-        final Map<String, Object> values =
-            await preferences.getAllWithParameters(
-          GetAllParameters(
-            filter: PreferencesFilter(prefix: ''),
-          ),
+        final Map<String, Object> values = await preferences.getAllWithParameters(
+          GetAllParameters(filter: PreferencesFilter(prefix: '')),
         );
         expect(values['String'], null);
         expect(values['Bool'], null);
@@ -408,16 +357,15 @@ void main() {
     });
 
     testWidgets('getAll', (WidgetTester _) async {
+      await preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!);
+      await preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!);
+      await preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!);
+      await preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!);
       await preferences.setValue(
-          'String', 'flutter.String', allTestValues['flutter.String']!);
-      await preferences.setValue(
-          'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!);
-      await preferences.setValue(
-          'Int', 'flutter.Int', allTestValues['flutter.Int']!);
-      await preferences.setValue(
-          'Double', 'flutter.Double', allTestValues['flutter.Double']!);
-      await preferences.setValue('StringList', 'flutter.StringList',
-          allTestValues['flutter.StringList']!);
+        'StringList',
+        'flutter.StringList',
+        allTestValues['flutter.StringList']!,
+      );
       final Map<String, Object> values = await preferences.getAll();
       expect(values['flutter.String'], allTestValues['flutter.String']);
       expect(values['flutter.Bool'], allTestValues['flutter.Bool']);
@@ -427,35 +375,29 @@ void main() {
     });
 
     testWidgets('remove', (WidgetTester _) async {
-      const String key = 'testKey';
-      await preferences.setValue(
-          'String', key, allTestValues['flutter.String']!);
+      const key = 'testKey';
+      await preferences.setValue('String', key, allTestValues['flutter.String']!);
       await preferences.setValue('Bool', key, allTestValues['flutter.Bool']!);
       await preferences.setValue('Int', key, allTestValues['flutter.Int']!);
-      await preferences.setValue(
-          'Double', key, allTestValues['flutter.Double']!);
-      await preferences.setValue(
-          'StringList', key, allTestValues['flutter.StringList']!);
+      await preferences.setValue('Double', key, allTestValues['flutter.Double']!);
+      await preferences.setValue('StringList', key, allTestValues['flutter.StringList']!);
       await preferences.remove(key);
       final Map<String, Object> values = await preferences.getAllWithParameters(
-        GetAllParameters(
-          filter: PreferencesFilter(prefix: ''),
-        ),
+        GetAllParameters(filter: PreferencesFilter(prefix: '')),
       );
       expect(values[key], isNull);
     });
 
     testWidgets('clear', (WidgetTester _) async {
+      await preferences.setValue('String', 'flutter.String', allTestValues['flutter.String']!);
+      await preferences.setValue('Bool', 'flutter.Bool', allTestValues['flutter.Bool']!);
+      await preferences.setValue('Int', 'flutter.Int', allTestValues['flutter.Int']!);
+      await preferences.setValue('Double', 'flutter.Double', allTestValues['flutter.Double']!);
       await preferences.setValue(
-          'String', 'flutter.String', allTestValues['flutter.String']!);
-      await preferences.setValue(
-          'Bool', 'flutter.Bool', allTestValues['flutter.Bool']!);
-      await preferences.setValue(
-          'Int', 'flutter.Int', allTestValues['flutter.Int']!);
-      await preferences.setValue(
-          'Double', 'flutter.Double', allTestValues['flutter.Double']!);
-      await preferences.setValue('StringList', 'flutter.StringList',
-          allTestValues['flutter.StringList']!);
+        'StringList',
+        'flutter.StringList',
+        allTestValues['flutter.StringList']!,
+      );
       await preferences.clear();
       final Map<String, Object> values = await preferences.getAll();
       expect(values['flutter.String'], null);
@@ -466,9 +408,9 @@ void main() {
     });
 
     testWidgets('simultaneous writes', (WidgetTester _) async {
-      final List<Future<bool>> writes = <Future<bool>>[];
-      const int writeCount = 100;
-      for (int i = 1; i <= writeCount; i++) {
+      final writes = <Future<bool>>[];
+      const writeCount = 100;
+      for (var i = 1; i <= writeCount; i++) {
         writes.add(preferences.setValue('Int', 'Int', i));
       }
       final List<bool> result = await Future.wait(writes, eagerError: true);
@@ -476,42 +418,40 @@ void main() {
       expect(result.where((bool element) => !element), isEmpty);
       // The last write should win.
       final Map<String, Object> values = await preferences.getAllWithParameters(
-        GetAllParameters(
-          filter: PreferencesFilter(prefix: ''),
-        ),
+        GetAllParameters(filter: PreferencesFilter(prefix: '')),
       );
       expect(values['Int'], writeCount);
     });
   });
 
   group('shared_preferences_async', () {
-    final SharedPreferencesAsyncFoundationOptions emptyOptions =
-        SharedPreferencesAsyncFoundationOptions();
-    final SharedPreferencesAsyncFoundationOptions optionsWithSuiteName =
-        SharedPreferencesAsyncFoundationOptions(
-            suiteName: 'group.example.sharedPreferencesFoundation');
+    final emptyOptions = SharedPreferencesAsyncFoundationOptions();
+    final optionsWithSuiteName = SharedPreferencesAsyncFoundationOptions(
+      suiteName: 'group.example.sharedPreferencesFoundation',
+    );
 
-    const String stringKey = 'testString';
-    const String boolKey = 'testBool';
-    const String intKey = 'testInt';
-    const String doubleKey = 'testDouble';
-    const String listKey = 'testList';
+    const stringKey = 'testString';
+    const boolKey = 'testBool';
+    const intKey = 'testInt';
+    const doubleKey = 'testDouble';
+    const listKey = 'testList';
 
-    const String testString = 'hello world';
-    const bool testBool = true;
-    const int testInt = 42;
-    const double testDouble = 3.14159;
-    const List<String> testList = <String>['foo', 'bar'];
+    const testString = 'hello world';
+    const testBool = true;
+    const testInt = 42;
+    const testDouble = 3.14159;
+    const testList = <String>['foo', 'bar'];
 
     Future<SharedPreferencesAsyncPlatform> getPreferences() async {
-      final SharedPreferencesAsyncPlatform preferences =
-          SharedPreferencesAsyncPlatform.instance!;
+      final SharedPreferencesAsyncPlatform preferences = SharedPreferencesAsyncPlatform.instance!;
       await preferences.clear(
-          const ClearPreferencesParameters(filter: PreferencesFilters()),
-          emptyOptions);
+        const ClearPreferencesParameters(filter: PreferencesFilters()),
+        emptyOptions,
+      );
       await preferences.clear(
-          const ClearPreferencesParameters(filter: PreferencesFilters()),
-          optionsWithSuiteName);
+        const ClearPreferencesParameters(filter: PreferencesFilters()),
+        optionsWithSuiteName,
+      );
       return preferences;
     }
 
@@ -554,8 +494,7 @@ void main() {
       final SharedPreferencesAsyncPlatform preferences = await getPreferences();
 
       await preferences.setStringList(listKey, testList, emptyOptions);
-      final List<String>? list =
-          await preferences.getStringList(listKey, emptyOptions);
+      final List<String>? list = await preferences.getStringList(listKey, emptyOptions);
       list?.add('value');
       expect(list?.length, testList.length + 1);
     });
@@ -567,7 +506,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, emptyOptions),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, emptyOptions)
+        preferences.setStringList(listKey, testList, emptyOptions),
       ]);
 
       final Map<String, Object?> gotAll = await preferences.getPreferences(
@@ -590,17 +529,15 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, optionsWithSuiteName),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, optionsWithSuiteName)
+        preferences.setStringList(listKey, testList, optionsWithSuiteName),
       ]);
 
-      final Map<String, Object?> preferencesWithEmptyOptions =
-          await preferences.getPreferences(
+      final Map<String, Object?> preferencesWithEmptyOptions = await preferences.getPreferences(
         const GetPreferencesParameters(filter: PreferencesFilters()),
         emptyOptions,
       );
 
-      final Map<String, Object?> preferencesWithSuiteName =
-          await preferences.getPreferences(
+      final Map<String, Object?> preferencesWithSuiteName = await preferences.getPreferences(
         const GetPreferencesParameters(filter: PreferencesFilters()),
         optionsWithSuiteName,
       );
@@ -623,7 +560,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, emptyOptions),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, emptyOptions)
+        preferences.setStringList(listKey, testList, emptyOptions),
       ]);
 
       final Map<String, Object?> gotAll = await preferences.getPreferences(
@@ -645,7 +582,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, emptyOptions),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, emptyOptions)
+        preferences.setStringList(listKey, testList, emptyOptions),
       ]);
 
       final Set<String> keys = await preferences.getKeys(
@@ -668,7 +605,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, optionsWithSuiteName),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, optionsWithSuiteName)
+        preferences.setStringList(listKey, testList, optionsWithSuiteName),
       ]);
 
       final Set<String> keysWithEmptyOptions = await preferences.getKeys(
@@ -699,7 +636,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, emptyOptions),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, emptyOptions)
+        preferences.setStringList(listKey, testList, emptyOptions),
       ]);
 
       final Set<String> keys = await preferences.getKeys(
@@ -721,7 +658,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, emptyOptions),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, emptyOptions)
+        preferences.setStringList(listKey, testList, emptyOptions),
       ]);
 
       await preferences.clear(
@@ -743,7 +680,7 @@ void main() {
         preferences.setBool(boolKey, testBool, emptyOptions),
         preferences.setInt(intKey, testInt, emptyOptions),
         preferences.setDouble(doubleKey, testDouble, emptyOptions),
-        preferences.setStringList(listKey, testList, emptyOptions)
+        preferences.setStringList(listKey, testList, emptyOptions),
       ]);
       await preferences.clear(
         const ClearPreferencesParameters(
@@ -758,4 +695,38 @@ void main() {
       expect(await preferences.getStringList(listKey, emptyOptions), testList);
     });
   });
+
+  testWidgets('detaching a secondary FlutterEngine preserves primary engine APIs', (
+    WidgetTester _,
+  ) async {
+    const channel = MethodChannel('dev.flutter.plugins.shared_preferences_example/multi_engine');
+    final existingLegacy = SharedPreferencesFoundation();
+    final existingAsync = SharedPreferencesAsyncFoundation();
+    final options = SharedPreferencesAsyncFoundationOptions();
+
+    // Pre-populate / resolve handles before the secondary engine attaches.
+    expect(await existingLegacy.setValue('String', 'flutter.beforeDetach', 'keptLegacy'), isTrue);
+    await existingAsync.setString('beforeDetachAsync', 'keptAsync', options);
+
+    await channel.invokeMethod<void>('attachAndDetachSecondaryEngine');
+
+    // Fresh instances (like `SharedPreferences.getInstance()` after a background
+    // engine detaches) as well as existing handles still work.
+    final freshLegacy = SharedPreferencesFoundation();
+    final Map<String, Object> legacyAll = await freshLegacy.getAllWithParameters(
+      GetAllParameters(filter: PreferencesFilter(prefix: 'flutter.')),
+    );
+    expect(legacyAll['flutter.beforeDetach'], 'keptLegacy');
+    expect(await existingLegacy.setValue('String', 'flutter.afterDetach', 'works'), isTrue);
+
+    final freshAsync = SharedPreferencesAsyncFoundation();
+    expect(await freshAsync.getString('beforeDetachAsync', options), 'keptAsync');
+    await existingAsync.setString('afterDetachAsync', 'worksAsync', options);
+    expect(await freshAsync.getString('afterDetachAsync', options), 'worksAsync');
+
+    await existingAsync.clear(
+      const ClearPreferencesParameters(filter: PreferencesFilters()),
+      options,
+    );
+  }, skip: !Platform.isIOS);
 }

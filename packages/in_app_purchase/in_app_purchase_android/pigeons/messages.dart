@@ -1,17 +1,17 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 import 'package:pigeon/pigeon.dart';
 
-@ConfigurePigeon(PigeonOptions(
-  dartOut: 'lib/src/messages.g.dart',
-  javaOptions: JavaOptions(package: 'io.flutter.plugins.inapppurchase'),
-  javaOut:
-      'android/src/main/java/io/flutter/plugins/inapppurchase/Messages.java',
-  copyrightHeader: 'pigeons/copyright.txt',
-))
-
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/src/messages.g.dart',
+    kotlinOptions: KotlinOptions(package: 'io.flutter.plugins.inapppurchase'),
+    kotlinOut: 'android/src/main/kotlin/io/flutter/plugins/inapppurchase/Messages.kt',
+    copyrightHeader: 'pigeons/copyright.txt',
+  ),
+)
 /// Pigeon version of Java QueryProductDetailsParams.Product.
 class PlatformQueryProduct {
   PlatformQueryProduct({required this.productId, required this.productType});
@@ -33,10 +33,14 @@ class PlatformAccountIdentifiers {
 
 /// Pigeon version of Java BillingResult.
 class PlatformBillingResult {
-  PlatformBillingResult(
-      {required this.responseCode, required this.debugMessage});
+  PlatformBillingResult({
+    required this.responseCode,
+    required this.debugMessage,
+    this.subResponseCode = 0,
+  });
   final PlatformBillingResponse responseCode;
   final String debugMessage;
+  final int subResponseCode;
 }
 
 /// Pigeon version of Java BillingClient.BillingResponseCode.
@@ -78,6 +82,7 @@ class PlatformProductDetails {
     required this.productType,
     required this.title,
     required this.oneTimePurchaseOfferDetails,
+    required this.oneTimePurchaseOfferDetailsList,
     required this.subscriptionOfferDetails,
   });
 
@@ -87,6 +92,7 @@ class PlatformProductDetails {
   final PlatformProductType productType;
   final String title;
   final PlatformOneTimePurchaseOfferDetails? oneTimePurchaseOfferDetails;
+  final List<PlatformOneTimePurchaseOfferDetails>? oneTimePurchaseOfferDetailsList;
   final List<PlatformSubscriptionOfferDetails>? subscriptionOfferDetails;
 }
 
@@ -96,28 +102,58 @@ class PlatformProductDetailsResponse {
   PlatformProductDetailsResponse({
     required this.billingResult,
     required this.productDetails,
+    required this.unfetchedProductList,
   });
 
   final PlatformBillingResult billingResult;
   final List<PlatformProductDetails> productDetails;
+  final List<PlatformUnfetchedProduct> unfetchedProductList;
 }
 
 /// Pigeon version of AlternativeBillingOnlyReportingDetailsWrapper, which
 /// contains the components of the Java
 /// AlternativeBillingOnlyReportingDetailsListener callback.
 class PlatformAlternativeBillingOnlyReportingDetailsResponse {
-  PlatformAlternativeBillingOnlyReportingDetailsResponse(
-      {required this.billingResult, required this.externalTransactionToken});
+  PlatformAlternativeBillingOnlyReportingDetailsResponse({
+    required this.billingResult,
+    required this.externalTransactionToken,
+  });
 
   final PlatformBillingResult billingResult;
   final String externalTransactionToken;
 }
 
+/// Response code for the in-app messaging API call.
+enum PlatformInAppMessageResponse {
+  /// The flow has finished and there is no action needed from developers.
+  ///
+  /// Note: The API callback won't indicate whether message is dismissed by the
+  /// user or there is no message available to the user.
+  noActionNeeded,
+
+  /// The subscription status changed.
+  ///
+  /// For example, a subscription has been recovered from a suspended state.
+  /// Developers should expect the purchase token to be returned with this
+  /// response code and use the purchase token with the Google Play Developer API.
+  subscriptionStatusUpdated,
+}
+
+/// Results related to in-app messaging.
+class PlatformInAppMessageResult {
+  PlatformInAppMessageResult({required this.responseCode, required this.purchaseToken});
+
+  /// Returns response code for the in-app messaging API call.
+  final PlatformInAppMessageResponse responseCode;
+
+  /// Returns token that identifies the purchase to be acknowledged, if any.
+  final String? purchaseToken;
+}
+
 /// Pigeon version of BillingConfigWrapper, which contains the components of the
 /// Java BillingConfigResponseListener callback.
 class PlatformBillingConfigResponse {
-  PlatformBillingConfigResponse(
-      {required this.billingResult, required this.countryCode});
+  PlatformBillingConfigResponse({required this.billingResult, required this.countryCode});
 
   final PlatformBillingResult billingResult;
   final String countryCode;
@@ -213,10 +249,7 @@ class PlatformPurchase {
 ///
 /// See also PendingPurchaseUpdateWrapper on the Dart side.
 class PlatformPendingPurchaseUpdate {
-  PlatformPendingPurchaseUpdate({
-    required this.products,
-    required this.purchaseToken,
-  });
+  PlatformPendingPurchaseUpdate({required this.products, required this.purchaseToken});
 
   final List<String> products;
   final String purchaseToken;
@@ -248,10 +281,7 @@ class PlatformPurchaseHistoryRecord {
 /// Pigeon version of PurchasesHistoryResult, which contains the components of
 /// the Java PurchaseHistoryResponseListener callback.
 class PlatformPurchaseHistoryResponse {
-  PlatformPurchaseHistoryResponse({
-    required this.billingResult,
-    required this.purchases,
-  });
+  PlatformPurchaseHistoryResponse({required this.billingResult, required this.purchases});
 
   final PlatformBillingResult billingResult;
   final List<PlatformPurchaseHistoryRecord> purchases;
@@ -260,10 +290,7 @@ class PlatformPurchaseHistoryResponse {
 /// Pigeon version of PurchasesResultWrapper, which contains the components of
 /// the Java PurchasesResponseListener callback.
 class PlatformPurchasesResponse {
-  PlatformPurchasesResponse({
-    required this.billingResult,
-    required this.purchases,
-  });
+  PlatformPurchasesResponse({required this.billingResult, required this.purchases});
 
   final PlatformBillingResult billingResult;
   final List<PlatformPurchase> purchases;
@@ -307,11 +334,7 @@ class PlatformUserChoiceDetails {
 
 /// Pigeon version of UserChoiseDetails.Product.
 class PlatformUserChoiceProduct {
-  PlatformUserChoiceProduct({
-    required this.id,
-    required this.offerToken,
-    required this.type,
-  });
+  PlatformUserChoiceProduct({required this.id, required this.offerToken, required this.type});
 
   final String id;
   final String? offerToken;
@@ -332,18 +355,20 @@ class PlatformInstallmentPlanDetails {
 
 /// Pigeon version of Java PendingPurchasesParams.
 class PlatformPendingPurchasesParams {
-  PlatformPendingPurchasesParams({
-    required this.enablePrepaidPlans,
-  });
+  PlatformPendingPurchasesParams({required this.enablePrepaidPlans});
 
   final bool enablePrepaidPlans;
 }
 
-/// Pigeon version of Java BillingClient.ProductType.
-enum PlatformProductType {
-  inapp,
-  subs,
+/// Pigeon version of Java [UnfetchedProduct](https://developer.android.com/reference/com/android/billingclient/api/QueryProductDetailsParams.Product).
+class PlatformUnfetchedProduct {
+  PlatformUnfetchedProduct({required this.productId});
+
+  final String productId;
 }
+
+/// Pigeon version of Java BillingClient.ProductType.
+enum PlatformProductType { inapp, subs }
 
 /// Pigeon version of billing_client_wrapper.dart's BillingChoiceMode.
 enum PlatformBillingChoiceMode {
@@ -372,18 +397,10 @@ enum PlatformBillingClientFeature {
 }
 
 /// Pigeon version of Java Purchase.PurchaseState.
-enum PlatformPurchaseState {
-  unspecified,
-  purchased,
-  pending,
-}
+enum PlatformPurchaseState { unspecified, purchased, pending }
 
 /// Pigeon version of Java ProductDetails.RecurrenceMode.
-enum PlatformRecurrenceMode {
-  finiteRecurring,
-  infiniteRecurring,
-  nonRecurring,
-}
+enum PlatformRecurrenceMode { finiteRecurring, infiniteRecurring, nonRecurring }
 
 @HostApi()
 abstract class InAppPurchaseApi {
@@ -393,9 +410,10 @@ abstract class InAppPurchaseApi {
   /// Wraps BillingClient#startConnection(BillingClientStateListener).
   @async
   PlatformBillingResult startConnection(
-      int callbackHandle,
-      PlatformBillingChoiceMode billingMode,
-      PlatformPendingPurchasesParams pendingPurchasesParams);
+    int callbackHandle,
+    PlatformBillingChoiceMode billingMode,
+    PlatformPendingPurchasesParams pendingPurchasesParams,
+  );
 
   /// Wraps BillingClient#endConnection(BillingClientStateListener).
   void endConnection();
@@ -417,18 +435,11 @@ abstract class InAppPurchaseApi {
 
   /// Wraps BillingClient#queryPurchasesAsync(QueryPurchaseParams, PurchaseResponseListener).
   @async
-  PlatformPurchasesResponse queryPurchasesAsync(
-      PlatformProductType productType);
-
-  /// Wraps BillingClient#queryPurchaseHistoryAsync(QueryPurchaseHistoryParams, PurchaseHistoryResponseListener).
-  @async
-  PlatformPurchaseHistoryResponse queryPurchaseHistoryAsync(
-      PlatformProductType productType);
+  PlatformPurchasesResponse queryPurchasesAsync(PlatformProductType productType);
 
   /// Wraps BillingClient#queryProductDetailsAsync(QueryProductDetailsParams, ProductDetailsResponseListener).
   @async
-  PlatformProductDetailsResponse queryProductDetailsAsync(
-      List<PlatformQueryProduct> products);
+  PlatformProductDetailsResponse queryProductDetailsAsync(List<PlatformQueryProduct> products);
 
   /// Wraps BillingClient#isFeatureSupported(String).
   bool isFeatureSupported(PlatformBillingClientFeature feature);
@@ -444,17 +455,21 @@ abstract class InAppPurchaseApi {
   /// Wraps BillingClient#createAlternativeBillingOnlyReportingDetailsAsync(AlternativeBillingOnlyReportingDetailsListener).
   @async
   PlatformAlternativeBillingOnlyReportingDetailsResponse
-      createAlternativeBillingOnlyReportingDetailsAsync();
+  createAlternativeBillingOnlyReportingDetailsAsync();
+
+  /// Wraps BillingClient#showInAppMessages().
+  @async
+  PlatformInAppMessageResult showInAppMessages();
 }
 
 @FlutterApi()
 abstract class InAppPurchaseCallbackApi {
-  /// Called for BillingClientStateListener#onBillingServiceDisconnected().
+  /// Called for `BillingClientStateListener#onBillingServiceDisconnected()`.
   void onBillingServiceDisconnected(int callbackHandle);
 
-  /// Called for PurchasesUpdatedListener#onPurchasesUpdated(BillingResult, List<Purchase>).
+  /// Called for `PurchasesUpdatedListener#onPurchasesUpdated(BillingResult, List<Purchase>)`.
   void onPurchasesUpdated(PlatformPurchasesResponse update);
 
-  /// Called for UserChoiceBillingListener#userSelectedAlternativeBilling(UserChoiceDetails).
+  /// Called for `UserChoiceBillingListener#userSelectedAlternativeBilling(UserChoiceDetails)`.
   void userSelectedalternativeBilling(PlatformUserChoiceDetails details);
 }

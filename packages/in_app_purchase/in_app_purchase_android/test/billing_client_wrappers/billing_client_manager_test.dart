@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -22,14 +22,17 @@ void main() {
   setUp(() {
     WidgetsFlutterBinding.ensureInitialized();
     mockApi = MockInAppPurchaseApi();
-    when(mockApi.startConnection(any, any, any)).thenAnswer((_) async =>
-        PlatformBillingResult(
-            responseCode: PlatformBillingResponse.ok, debugMessage: ''));
+    when(mockApi.startConnection(any, any, any)).thenAnswer(
+      (_) async =>
+          PlatformBillingResult(responseCode: PlatformBillingResponse.ok, debugMessage: ''),
+    );
     manager = BillingClientManager(
-        billingClientFactory: (PurchasesUpdatedListener listener,
-                UserSelectedAlternativeBillingListener?
-                    alternativeBillingListener) =>
-            BillingClient(listener, alternativeBillingListener, api: mockApi));
+      billingClientFactory:
+          (
+            PurchasesUpdatedListener listener,
+            UserSelectedAlternativeBillingListener? alternativeBillingListener,
+          ) => BillingClient(listener, alternativeBillingListener, api: mockApi),
+    );
   });
 
   group('BillingClientWrapper', () {
@@ -38,22 +41,23 @@ void main() {
     });
 
     test('waits for connection before executing the operations', () async {
-      final Completer<void> connectedCompleter = Completer<void>();
+      final connectedCompleter = Completer<void>();
       when(mockApi.startConnection(any, any, any)).thenAnswer((_) async {
         connectedCompleter.complete();
-        return PlatformBillingResult(
-            responseCode: PlatformBillingResponse.ok, debugMessage: '');
+        return PlatformBillingResult(responseCode: PlatformBillingResponse.ok, debugMessage: '');
       });
 
-      final Completer<void> calledCompleter1 = Completer<void>();
-      final Completer<void> calledCompleter2 = Completer<void>();
-      unawaited(manager.runWithClient((BillingClient _) async {
-        calledCompleter1.complete();
-        return const BillingResultWrapper(responseCode: BillingResponse.ok);
-      }));
-      unawaited(manager.runWithClientNonRetryable(
-        (BillingClient _) async => calledCompleter2.complete(),
-      ));
+      final calledCompleter1 = Completer<void>();
+      final calledCompleter2 = Completer<void>();
+      unawaited(
+        manager.runWithClient((BillingClient _) async {
+          calledCompleter1.complete();
+          return const BillingResultWrapper(responseCode: BillingResponse.ok);
+        }),
+      );
+      unawaited(
+        manager.runWithClientNonRetryable((BillingClient _) async => calledCompleter2.complete()),
+      );
       expect(calledCompleter1.isCompleted, equals(false));
       expect(calledCompleter1.isCompleted, equals(false));
       connectedCompleter.complete();
@@ -61,8 +65,7 @@ void main() {
       await expectLater(calledCompleter2.future, completes);
     });
 
-    test('re-connects when client sends onBillingServiceDisconnected',
-        () async {
+    test('re-connects when client sends onBillingServiceDisconnected', () async {
       // Ensures all asynchronous connected code finishes.
       await manager.runWithClientNonRetryable((_) async {});
 
@@ -70,13 +73,11 @@ void main() {
       verify(mockApi.startConnection(any, any, any)).called(2);
     });
 
-    test('re-connects when host calls reconnectWithBillingChoiceMode',
-        () async {
+    test('re-connects when host calls reconnectWithBillingChoiceMode', () async {
       // Ensures all asynchronous connected code finishes.
       await manager.runWithClientNonRetryable((_) async {});
 
-      await manager.reconnectWithBillingChoiceMode(
-          BillingChoiceMode.alternativeBillingOnly);
+      await manager.reconnectWithBillingChoiceMode(BillingChoiceMode.alternativeBillingOnly);
       // Verify that connection was ended.
       verify(mockApi.endConnection()).called(1);
 
@@ -85,19 +86,17 @@ void main() {
       /// Fake the disconnect that we would expect from a endConnectionCall.
       manager.client.hostCallbackHandler.onBillingServiceDisconnected(0);
       // Verify that after connection ended reconnect was called.
-      final VerificationResult result =
-          verify(mockApi.startConnection(any, captureAny, any));
-      expect(result.captured.single,
-          PlatformBillingChoiceMode.alternativeBillingOnly);
+      final VerificationResult result = verify(mockApi.startConnection(any, captureAny, any));
+      expect(result.captured.single, PlatformBillingChoiceMode.alternativeBillingOnly);
     });
 
-    test('re-connects when host calls reconnectWithPendingPurchasesParams',
-        () async {
+    test('re-connects when host calls reconnectWithPendingPurchasesParams', () async {
       // Ensures all asynchronous connected code finishes.
       await manager.runWithClientNonRetryable((_) async {});
 
       await manager.reconnectWithPendingPurchasesParams(
-          const PendingPurchasesParamsWrapper(enablePrepaidPlans: true));
+        const PendingPurchasesParamsWrapper(enablePrepaidPlans: true),
+      );
       // Verify that connection was ended.
       verify(mockApi.endConnection()).called(1);
 
@@ -106,38 +105,31 @@ void main() {
       /// Fake the disconnect that we would expect from a endConnectionCall.
       manager.client.hostCallbackHandler.onBillingServiceDisconnected(0);
       // Verify that after connection ended reconnect was called.
-      final VerificationResult result =
-          verify(mockApi.startConnection(any, any, captureAny));
+      final VerificationResult result = verify(mockApi.startConnection(any, any, captureAny));
       expect(
-          result.captured.single,
-          isA<PlatformPendingPurchasesParams>().having(
-              (PlatformPendingPurchasesParams params) =>
-                  params.enablePrepaidPlans,
-              'enablePrepaidPlans',
-              true));
+        result.captured.single,
+        isA<PlatformPendingPurchasesParams>().having(
+          (PlatformPendingPurchasesParams params) => params.enablePrepaidPlans,
+          'enablePrepaidPlans',
+          true,
+        ),
+      );
     });
 
-    test(
-      're-connects when operation returns BillingResponse.serviceDisconnected',
-      () async {
-        clearInteractions(mockApi);
+    test('re-connects when operation returns BillingResponse.serviceDisconnected', () async {
+      clearInteractions(mockApi);
 
-        int timesCalled = 0;
-        final BillingResultWrapper result = await manager.runWithClient(
-          (BillingClient _) async {
-            timesCalled++;
-            return BillingResultWrapper(
-              responseCode: timesCalled == 1
-                  ? BillingResponse.serviceDisconnected
-                  : BillingResponse.ok,
-            );
-          },
+      var timesCalled = 0;
+      final BillingResultWrapper result = await manager.runWithClient((BillingClient _) async {
+        timesCalled++;
+        return BillingResultWrapper(
+          responseCode: timesCalled == 1 ? BillingResponse.serviceDisconnected : BillingResponse.ok,
         );
-        verify(mockApi.startConnection(any, any, any)).called(1);
-        expect(timesCalled, equals(2));
-        expect(result.responseCode, equals(BillingResponse.ok));
-      },
-    );
+      });
+      verify(mockApi.startConnection(any, any, any)).called(1);
+      expect(timesCalled, equals(2));
+      expect(result.responseCode, equals(BillingResponse.ok));
+    });
 
     test('does not re-connect when disposed', () {
       clearInteractions(mockApi);
@@ -146,28 +138,27 @@ void main() {
       verify(mockApi.endConnection()).called(1);
     });
 
-    test(
-        'Emits UserChoiceDetailsWrapper when onUserChoiceAlternativeBilling is called',
-        () async {
+    test('Emits UserChoiceDetailsWrapper when onUserChoiceAlternativeBilling is called', () async {
       // Ensures all asynchronous connected code finishes.
       await manager.runWithClientNonRetryable((_) async {});
 
-      const UserChoiceDetailsWrapper expected = UserChoiceDetailsWrapper(
+      const expected = UserChoiceDetailsWrapper(
         originalExternalTransactionId: 'TransactionId',
         externalTransactionToken: 'TransactionToken',
         products: <UserChoiceDetailsProductWrapper>[
           UserChoiceDetailsProductWrapper(
-              id: 'id1',
-              offerToken: 'offerToken1',
-              productType: ProductType.inapp),
+            id: 'id1',
+            offerToken: 'offerToken1',
+            productType: ProductType.inapp,
+          ),
           UserChoiceDetailsProductWrapper(
-              id: 'id2',
-              offerToken: 'offerToken2',
-              productType: ProductType.inapp),
+            id: 'id2',
+            offerToken: 'offerToken2',
+            productType: ProductType.inapp,
+          ),
         ],
       );
-      final Future<UserChoiceDetailsWrapper> detailsFuture =
-          manager.userChoiceDetailsStream.first;
+      final Future<UserChoiceDetailsWrapper> detailsFuture = manager.userChoiceDetailsStream.first;
       manager.onUserChoiceAlternativeBilling(expected);
       expect(await detailsFuture, expected);
     });

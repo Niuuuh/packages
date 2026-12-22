@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -6,11 +6,9 @@ import 'package:collection/collection.dart' show ListEquality;
 import 'package:meta/meta.dart';
 
 import 'generator_tools.dart';
-import 'kotlin/kotlin_generator.dart'
-    show KotlinEventChannelOptions, KotlinProxyApiOptions;
+import 'kotlin/kotlin_generator.dart' show KotlinProxyApiOptions;
 import 'pigeon_lib.dart';
-import 'swift/swift_generator.dart'
-    show SwiftEventChannelOptions, SwiftProxyApiOptions;
+import 'swift/swift_generator.dart' show SwiftProxyApiOptions;
 
 typedef _ListEquals = bool Function(List<Object?>, List<Object?>);
 
@@ -38,6 +36,8 @@ class Method extends Node {
     required this.location,
     this.isRequired = true,
     this.isAsynchronous = false,
+    this.isAsynchronousCallback = false,
+    this.isStream = false,
     this.isStatic = false,
     this.offset,
     this.objcSelector = '',
@@ -57,6 +57,12 @@ class Method extends Node {
 
   /// Whether the receiver of this method is expected to return synchronously or not.
   bool isAsynchronous;
+
+  /// Whether this asynchronous method uses callback-based completions instead of native async/await or suspend functions.
+  bool isAsynchronousCallback;
+
+  /// Whether this method returns a `Stream<T>` of events rather than a single value.
+  bool isStream;
 
   /// The offset in the source file where the field appears.
   int? offset;
@@ -82,20 +88,19 @@ class Method extends Node {
 
   /// Whether this method is required to be implemented.
   ///
-  /// This flag is typically used to determine whether a callback method for
-  /// a `ProxyApi` is nullable or not.
+  /// This flag is typically only used to determine whether a callback method
+  /// for an instance of a Dart proxy class of a ProxyAPI is nonnull.
   bool isRequired;
 
-  /// Whether this is a static method of a ProxyApi.
+  /// Whether the method of an [AstProxyApi] is denoted with [static].
   bool isStatic;
 
   @override
   String toString() {
-    final String objcSelectorStr =
-        objcSelector.isEmpty ? '' : ' objcSelector:$objcSelector';
-    final String swiftFunctionStr =
-        swiftFunction.isEmpty ? '' : ' swiftFunction:$swiftFunction';
-    return '(Method name:$name returnType:$returnType parameters:$parameters isAsynchronous:$isAsynchronous$objcSelectorStr$swiftFunctionStr documentationComments:$documentationComments)';
+    final isStreamStr = isStream ? ' isStream:true' : '';
+    final objcSelectorStr = objcSelector.isEmpty ? '' : ' objcSelector:$objcSelector';
+    final swiftFunctionStr = swiftFunction.isEmpty ? '' : ' swiftFunction:$swiftFunction';
+    return '(Method name:$name returnType:$returnType parameters:$parameters isAsynchronous:$isAsynchronous$isStreamStr$objcSelectorStr$swiftFunctionStr documentationComments:$documentationComments)';
   }
 }
 
@@ -134,7 +139,7 @@ class AstFlutterApi extends Api {
   }
 }
 
-/// Represents an API that wraps a native class.
+/// Represents the AST for the class denoted with the ProxyAPI annotation.
 class AstProxyApi extends Api {
   /// Parametric constructor for [AstProxyApi].
   AstProxyApi({
@@ -149,16 +154,16 @@ class AstProxyApi extends Api {
     this.kotlinOptions,
   });
 
-  /// List of constructors inside the API.
+  /// List of constructors declared in the class.
   final List<Constructor> constructors;
 
-  /// List of fields inside the API.
+  /// List of fields declared in the class.
   List<ApiField> fields;
 
-  /// Name of the class this class considers the super class.
+  /// A [TypeDeclaration] of the parent class if the class had one.
   TypeDeclaration? superClass;
 
-  /// Name of the classes this class considers to be implemented.
+  /// A set of [TypeDeclaration]s that this class implements.
   Set<TypeDeclaration> interfaces;
 
   /// Options that control how Swift code will be generated for a specific
@@ -169,46 +174,39 @@ class AstProxyApi extends Api {
   /// ProxyApi.
   final KotlinProxyApiOptions? kotlinOptions;
 
-  /// Methods implemented in the host platform language.
-  Iterable<Method> get hostMethods => methods.where(
-        (Method method) => method.location == ApiLocation.host,
-      );
+  /// Methods that handled by an implementation of the native type api.
+  Iterable<Method> get hostMethods =>
+      methods.where((Method method) => method.location == ApiLocation.host);
 
-  /// Methods implemented in Flutter.
-  Iterable<Method> get flutterMethods => methods.where(
-        (Method method) => method.location == ApiLocation.flutter,
-      );
+  /// Methods that are handled by an instance of the Dart proxy class.
+  Iterable<Method> get flutterMethods =>
+      methods.where((Method method) => method.location == ApiLocation.flutter);
 
   /// All fields that are attached.
   ///
   /// See [attached].
-  Iterable<ApiField> get attachedFields => fields.where(
-        (ApiField field) => field.isAttached,
-      );
+  Iterable<ApiField> get attachedFields => fields.where((ApiField field) => field.isAttached);
 
   /// All fields that are not attached.
   ///
   /// See [attached].
-  Iterable<ApiField> get unattachedFields => fields.where(
-        (ApiField field) => !field.isAttached,
-      );
+  Iterable<ApiField> get unattachedFields => fields.where((ApiField field) => !field.isAttached);
 
-  /// A list of AstProxyApis where each `extends` the API that follows it.
+  /// A list of [AstProxyApi]s where each is the [superClass] of the one
+  /// proceeding it.
   ///
-  /// Returns an empty list if this api does not extend a ProxyApi.
+  /// Returns an empty list if this class did not provide a [superClass].
   ///
-  /// This method assumes the super classes of each ProxyApi doesn't create a
-  /// loop. Throws a [ArgumentError] if a loop is found.
+  /// This method assumes the [superClass] of each class doesn't lead to a loop
+  /// Throws a [ArgumentError] if a loop is found.
   ///
-  /// This method also assumes that all super classes are ProxyApis. Otherwise,
-  /// throws an [ArgumentError].
+  /// This method also assumes that the type of [superClass] is annotated with
+  /// `@ProxyApi`. Otherwise, throws an [ArgumentError].
   Iterable<AstProxyApi> allSuperClasses() {
-    final List<AstProxyApi> superClassChain = <AstProxyApi>[];
+    final superClassChain = <AstProxyApi>[];
 
     if (superClass != null && !superClass!.isProxyApi) {
-      throw ArgumentError(
-        'Could not find a ProxyApi for super class: ${superClass!.baseName}',
-      );
+      throw ArgumentError('Could not find a ProxyApi for super class: ${superClass!.baseName}');
     }
 
     AstProxyApi? currentProxyApi = superClass?.associatedProxyApi;
@@ -222,8 +220,7 @@ class AstProxyApi extends Api {
 
       superClassChain.add(currentProxyApi);
 
-      if (currentProxyApi.superClass != null &&
-          !currentProxyApi.superClass!.isProxyApi) {
+      if (currentProxyApi.superClass != null && !currentProxyApi.superClass!.isProxyApi) {
         throw ArgumentError(
           'Could not find a ProxyApi for super class: '
           '${currentProxyApi.superClass!.baseName}',
@@ -236,43 +233,56 @@ class AstProxyApi extends Api {
     return superClassChain;
   }
 
-  /// All ProxyApis this API `implements` and all the interfaces those APIs
+  /// All classes this class `implements` and all the interfaces those classes
   /// `implements`.
   Iterable<AstProxyApi> apisOfInterfaces() => _recursiveFindAllInterfaceApis();
 
-  /// All methods inherited from interfaces and the interfaces of interfaces.
-  Iterable<Method> flutterMethodsFromInterfaces() sync* {
+  /// Returns a record for each Flutter method inherited from an interface and
+  /// the AST of its corresponding class.
+  Iterable<(Method, AstProxyApi)> flutterMethodsFromInterfacesWithApis() sync* {
     for (final AstProxyApi proxyApi in apisOfInterfaces()) {
-      yield* proxyApi.methods;
+      yield* proxyApi.methods.map((Method method) => (method, proxyApi));
     }
   }
 
-  /// A list of Flutter methods inherited from the ProxyApi that this ProxyApi
-  /// `extends`.
+  /// Returns a record for each Flutter method inherited from [superClass].
   ///
-  /// This also recursively checks the ProxyApi that the super class `extends`
-  /// and so on.
-  ///
-  /// This also includes methods that super classes inherited from interfaces
-  /// with `implements`.
-  Iterable<Method> flutterMethodsFromSuperClasses() sync* {
+  /// This also includes methods that the [superClass] inherits from interfaces.
+  Iterable<(Method, AstProxyApi)> flutterMethodsFromSuperClassesWithApis() sync* {
     for (final AstProxyApi proxyApi in allSuperClasses().toList().reversed) {
-      yield* proxyApi.flutterMethods;
+      yield* proxyApi.flutterMethods.map((Method method) => (method, proxyApi));
     }
     if (superClass != null) {
-      final Set<AstProxyApi> interfaceApisFromSuperClasses =
-          superClass!.associatedProxyApi!._recursiveFindAllInterfaceApis();
-      for (final AstProxyApi proxyApi in interfaceApisFromSuperClasses) {
-        yield* proxyApi.methods;
+      final Set<AstProxyApi> interfaceApisFromSuperClasses = superClass!.associatedProxyApi!
+          ._recursiveFindAllInterfaceApis();
+      for (final proxyApi in interfaceApisFromSuperClasses) {
+        yield* proxyApi.methods.map((Method method) => (method, proxyApi));
       }
     }
   }
 
-  /// Whether the API has a method that callbacks to Dart to add a new instance
-  /// to the InstanceManager.
+  /// All methods inherited from interfaces.
+  Iterable<Method> flutterMethodsFromInterfaces() sync* {
+    yield* flutterMethodsFromInterfacesWithApis().map(((Method, AstProxyApi) method) => method.$1);
+  }
+
+  /// A list of Flutter methods inherited from [superClass].
   ///
-  /// This is possible as long as no callback methods are required to
-  /// instantiate the class.
+  /// This also recursively checks the [superClass] of [superClass].
+  ///
+  /// This also includes methods that [superClass] inherits from interfaces with
+  /// `implements`.
+  Iterable<Method> flutterMethodsFromSuperClasses() sync* {
+    yield* flutterMethodsFromSuperClassesWithApis().map(
+      ((Method, AstProxyApi) method) => method.$1,
+    );
+  }
+
+  /// Whether the generated ProxyAPI should generate a method in the native type
+  /// API that calls to Dart to instantiate a Dart proxy class instance.
+  ///
+  /// This is possible as the class does not contain a method that is required
+  /// to be handled by an instance of the Dart proxy class.
   bool hasCallbackConstructor() {
     return flutterMethods
         .followedBy(flutterMethodsFromSuperClasses())
@@ -280,18 +290,16 @@ class AstProxyApi extends Api {
         .every((Method method) => !method.isRequired);
   }
 
-  /// Whether the API has any message calls from Dart to host.
+  /// Whether the Dart proxy class makes any message calls to the native type
+  /// API.
   bool hasAnyHostMessageCalls() =>
-      constructors.isNotEmpty ||
-      attachedFields.isNotEmpty ||
-      hostMethods.isNotEmpty;
+      constructors.isNotEmpty || attachedFields.isNotEmpty || hostMethods.isNotEmpty;
 
-  /// Whether the API has any message calls from host to Dart.
-  bool hasAnyFlutterMessageCalls() =>
-      hasCallbackConstructor() || flutterMethods.isNotEmpty;
+  /// Whether the native type API makes any message calls to the Dart proxy
+  /// class or calls to instantiate a Dart proxy class instance.
+  bool hasAnyFlutterMessageCalls() => hasCallbackConstructor() || flutterMethods.isNotEmpty;
 
-  /// Whether the host proxy API class will have methods that need to be
-  /// implemented.
+  /// Whether the native type API will have methods that need to be implemented.
   bool hasMethodsRequiringImplementation() =>
       hasAnyHostMessageCalls() || unattachedFields.isNotEmpty;
 
@@ -303,33 +311,25 @@ class AstProxyApi extends Api {
   Set<AstProxyApi> _recursiveFindAllInterfaceApis([
     Set<AstProxyApi> seenApis = const <AstProxyApi>{},
   ]) {
-    final Set<AstProxyApi> allInterfaces = <AstProxyApi>{};
+    final allInterfaces = <AstProxyApi>{};
 
     allInterfaces.addAll(
-      interfaces.map(
-        (TypeDeclaration type) {
-          if (!type.isProxyApi) {
-            throw ArgumentError(
-              'Could not find a valid ProxyApi for an interface: $type',
-            );
-          } else if (seenApis.contains(type.associatedProxyApi)) {
-            throw ArgumentError(
-              'A ProxyApi cannot be a super class of itself: ${type.baseName}',
-            );
-          }
-          return type.associatedProxyApi!;
-        },
-      ),
+      interfaces.map((TypeDeclaration type) {
+        if (!type.isProxyApi) {
+          throw ArgumentError('Could not find a valid ProxyApi for an interface: $type');
+        } else if (seenApis.contains(type.associatedProxyApi)) {
+          throw ArgumentError('A ProxyApi cannot be a super class of itself: ${type.baseName}');
+        }
+        return type.associatedProxyApi!;
+      }),
     );
 
     // Adds the current api since it would be invalid for it to be an interface
     // of itself.
-    final Set<AstProxyApi> newSeenApis = <AstProxyApi>{...seenApis, this};
+    final newSeenApis = <AstProxyApi>{...seenApis, this};
 
-    for (final AstProxyApi interfaceApi in <AstProxyApi>{...allInterfaces}) {
-      allInterfaces.addAll(
-        interfaceApi._recursiveFindAllInterfaceApis(newSeenApis),
-      );
+    for (final interfaceApi in <AstProxyApi>{...allInterfaces}) {
+      allInterfaces.addAll(interfaceApi._recursiveFindAllInterfaceApis(newSeenApis));
     }
 
     return allInterfaces;
@@ -343,29 +343,6 @@ class AstProxyApi extends Api {
   }
 }
 
-/// Represents a collection of [Method]s that are wrappers for Event
-class AstEventChannelApi extends Api {
-  /// Parametric constructor for [AstEventChannelApi].
-  AstEventChannelApi({
-    required super.name,
-    required super.methods,
-    this.kotlinOptions,
-    this.swiftOptions,
-    super.documentationComments = const <String>[],
-  });
-
-  /// Options for Kotlin generated code for Event Channels.
-  final KotlinEventChannelOptions? kotlinOptions;
-
-  /// Options for Swift generated code for Event Channels.
-  final SwiftEventChannelOptions? swiftOptions;
-
-  @override
-  String toString() {
-    return '(EventChannelApi name:$name methods:$methods documentationComments:$documentationComments)';
-  }
-}
-
 /// Represents a constructor for an API.
 class Constructor extends Method {
   /// Parametric constructor for [Constructor].
@@ -375,20 +352,16 @@ class Constructor extends Method {
     super.offset,
     super.swiftFunction = '',
     super.documentationComments = const <String>[],
-  }) : super(
-          returnType: const TypeDeclaration.voidDeclaration(),
-          location: ApiLocation.host,
-        );
+  }) : super(returnType: const TypeDeclaration.voidDeclaration(), location: ApiLocation.host);
 
   @override
   String toString() {
-    final String swiftFunctionStr =
-        swiftFunction.isEmpty ? '' : ' swiftFunction:$swiftFunction';
+    final swiftFunctionStr = swiftFunction.isEmpty ? '' : ' swiftFunction:$swiftFunction';
     return '(Constructor name:$name parameters:$parameters $swiftFunctionStr documentationComments:$documentationComments)';
   }
 }
 
-/// Represents a field of an API.
+/// Represents a field declared in a class denoted with the ProxyApi annotation.
 class ApiField extends NamedType {
   /// Constructor for [ApiField].
   ApiField({
@@ -400,17 +373,17 @@ class ApiField extends NamedType {
     this.isStatic = false,
   }) : assert(!isStatic || isAttached);
 
-  /// Whether this is an attached field for a [AstProxyApi].
+  /// Whether this represents an attached field of an [AstProxyApi].
   ///
   /// See [attached].
   final bool isAttached;
 
-  /// Whether this is a static field of a [AstProxyApi].
+  /// Whether this represents a static field of an [AstProxyApi].
   ///
-  /// A static field must also be attached. See [attached].
+  /// A static field must also be attached. See [static].
   final bool isStatic;
 
-  /// Returns a copy of [Parameter] instance with new attached [TypeDeclaration].
+  /// Returns a copy of an [ApiField] with the new [TypeDeclaration].
   @override
   ApiField copyWithType(TypeDeclaration type) {
     return ApiField(
@@ -433,11 +406,7 @@ class ApiField extends NamedType {
 /// Represents a collection of [Method]s.
 sealed class Api extends Node {
   /// Parametric constructor for [Api].
-  Api({
-    required this.name,
-    required this.methods,
-    this.documentationComments = const <String>[],
-  });
+  Api({required this.name, required this.methods, this.documentationComments = const <String>[]});
 
   /// The name of the API.
   String name;
@@ -473,20 +442,20 @@ class TypeDeclaration {
 
   /// Void constructor.
   const TypeDeclaration.voidDeclaration()
-      : baseName = 'void',
-        isNullable = false,
-        associatedEnum = null,
-        associatedClass = null,
-        associatedProxyApi = null,
-        typeArguments = const <TypeDeclaration>[];
+    : baseName = 'void',
+      isNullable = false,
+      associatedEnum = null,
+      associatedClass = null,
+      associatedProxyApi = null,
+      typeArguments = const <TypeDeclaration>[];
 
-  /// The base name of the [TypeDeclaration] (ex 'Foo' to 'Foo<Bar>?').
+  /// The base name of the [TypeDeclaration] (ex `Foo` to `Foo<Bar>?`).
   final String baseName;
 
   /// Whether the declaration represents 'void'.
   bool get isVoid => baseName == 'void';
 
-  /// Whether the type arguments to the entity (ex 'Bar' to 'Foo<Bar>?').
+  /// Whether the type arguments to the entity (ex `Bar` to `Foo<Bar>?`).
   final List<TypeDeclaration> typeArguments;
 
   /// Whether the type is nullable.
@@ -510,11 +479,30 @@ class TypeDeclaration {
   /// Associated [AstProxyApi], if any.
   final AstProxyApi? associatedProxyApi;
 
+  /// Returns the full annotated name of the type.
+  String getFullName({bool withNullable = true}) {
+    return '$baseName$typeArgumentsString${isNullable && withNullable ? '?' : ''}';
+  }
+
+  /// Returns the Type Arguments in annotation form.
+  String get typeArgumentsString {
+    final String typeArgumentString;
+    if (baseName == 'List') {
+      typeArgumentString = typeArguments.firstOrNull?.getFullName() ?? 'Object?';
+    } else if (baseName == 'Map') {
+      typeArgumentString =
+          '${typeArguments.firstOrNull?.getFullName() ?? 'Object?'}, ${typeArguments.lastOrNull?.getFullName() ?? 'Object?'}';
+    } else {
+      return '';
+    }
+    return '<$typeArgumentString>';
+  }
+
   @override
   int get hashCode {
     // This has to be implemented because TypeDeclaration is used as a Key to a
     // Map in generator_tools.dart.
-    int hash = 17;
+    var hash = 17;
     hash = hash * 37 + baseName.hashCode;
     hash = hash * 37 + isNullable.hashCode;
     for (final TypeDeclaration typeArgument in typeArguments) {
@@ -539,7 +527,8 @@ class TypeDeclaration {
     }
   }
 
-  /// Returns duplicated `TypeDeclaration` with attached `associatedEnum` value.
+  /// Returns a new [TypeDeclaration] with [enumDefinition] as the
+  /// [associatedEnum] value.
   TypeDeclaration copyWithEnum(Enum enumDefinition) {
     return TypeDeclaration(
       baseName: baseName,
@@ -549,7 +538,8 @@ class TypeDeclaration {
     );
   }
 
-  /// Returns duplicated `TypeDeclaration` with attached `associatedClass` value.
+  /// Returns a new [TypeDeclaration] with [classDefinition] as the
+  /// [associatedClass] value.
   TypeDeclaration copyWithClass(Class classDefinition) {
     return TypeDeclaration(
       baseName: baseName,
@@ -559,7 +549,8 @@ class TypeDeclaration {
     );
   }
 
-  /// Returns duplicated `TypeDeclaration` with attached `associatedProxyApi` value.
+  /// Returns a new [TypeDeclaration] with [proxyApiDefinition] as the
+  /// [associatedProxyApi] value.
   TypeDeclaration copyWithProxyApi(AstProxyApi proxyApiDefinition) {
     return TypeDeclaration(
       baseName: baseName,
@@ -569,7 +560,7 @@ class TypeDeclaration {
     );
   }
 
-  /// Returns duplicated `TypeDeclaration` with attached `associatedProxyApi` value.
+  /// Returns a new [TypeDeclaration] with [types] as the [typeArguments] value.
   TypeDeclaration copyWithTypeArguments(List<TypeDeclaration> types) {
     return TypeDeclaration(
       baseName: baseName,
@@ -583,8 +574,7 @@ class TypeDeclaration {
 
   @override
   String toString() {
-    final String typeArgumentsStr =
-        typeArguments.isEmpty ? '' : ' typeArguments:$typeArguments';
+    final typeArgumentsStr = typeArguments.isEmpty ? '' : ' typeArguments:$typeArguments';
     return '(TypeDeclaration baseName:$baseName isNullable:$isNullable$typeArgumentsStr isEnum:$isEnum isClass:$isClass isProxyApi:$isProxyApi)';
   }
 }
@@ -652,10 +642,10 @@ class Parameter extends NamedType {
     bool? isPositional,
     bool? isRequired,
     super.documentationComments,
-  })  : isNamed = isNamed ?? false,
-        isOptional = isOptional ?? false,
-        isPositional = isPositional ?? true,
-        isRequired = isRequired ?? true;
+  }) : isNamed = isNamed ?? false,
+       isOptional = isOptional ?? false,
+       isPositional = isPositional ?? true,
+       isRequired = isRequired ?? true;
 
   /// Whether this parameter is a named parameter.
   ///
@@ -758,11 +748,7 @@ class Class extends Node {
 /// Represents a Enum.
 class Enum extends Node {
   /// Parametric constructor for [Enum].
-  Enum({
-    required this.name,
-    required this.members,
-    this.documentationComments = const <String>[],
-  });
+  Enum({required this.name, required this.members, this.documentationComments = const <String>[]});
 
   /// The name of the enum.
   String name;
@@ -786,10 +772,7 @@ class Enum extends Node {
 /// Represents a Enum member.
 class EnumMember extends Node {
   /// Parametric constructor for [EnumMember].
-  EnumMember({
-    required this.name,
-    this.documentationComments = const <String>[],
-  });
+  EnumMember({required this.name, this.documentationComments = const <String>[]});
 
   /// The name of the enum member.
   final String name;
@@ -807,6 +790,38 @@ class EnumMember extends Node {
   }
 }
 
+/// Represents a constant.
+class Constant extends Node {
+  /// Parametric constructor for [Constant].
+  Constant({
+    required this.name,
+    required this.type,
+    required this.value,
+    this.offset,
+    this.documentationComments = const <String>[],
+  });
+
+  /// The name of the constant.
+  final String name;
+
+  /// The type of the constant.
+  final TypeDeclaration type;
+
+  /// The value of the constant.
+  final Object value;
+
+  /// The offset in the source file where the constant appears.
+  final int? offset;
+
+  /// List of documentation comments, separated by line.
+  final List<String> documentationComments;
+
+  @override
+  String toString() {
+    return '(Constant name:$name type:$type value:$value documentationComments:$documentationComments)';
+  }
+}
+
 /// Top-level node for the AST.
 class Root extends Node {
   /// Parametric constructor for [Root].
@@ -814,17 +829,28 @@ class Root extends Node {
     required this.classes,
     required this.apis,
     required this.enums,
+    this.lists = const <String, TypeDeclaration>{},
+    this.maps = const <String, TypeDeclaration>{},
+    this.constants = const <Constant>[],
     this.containsHostApi = false,
     this.containsFlutterApi = false,
     this.containsProxyApi = false,
-    this.containsEventChannel = false,
   });
 
   /// Factory function for generating an empty root, usually used when early errors are encountered.
   factory Root.makeEmpty() {
-    return Root(apis: <Api>[], classes: <Class>[], enums: <Enum>[]);
+    return Root(
+      apis: <Api>[],
+      classes: <Class>[],
+      enums: <Enum>[],
+      lists: <String, TypeDeclaration>{},
+      maps: <String, TypeDeclaration>{},
+      constants: <Constant>[],
+    );
   }
 
+  // TODO(tarrinneal): Ensure classes are sorted in topological dependency order; see
+  // https://github.com/flutter/flutter/issues/128330.
   /// All the classes contained in the AST.
   List<Class> classes;
 
@@ -833,6 +859,15 @@ class Root extends Node {
 
   /// All of the enums contained in the AST.
   List<Enum> enums;
+
+  /// All of the lists contained in the AST.
+  Map<String, TypeDeclaration> lists;
+
+  /// All of the maps contained in the AST.
+  Map<String, TypeDeclaration> maps;
+
+  /// All of the constants contained in the AST.
+  List<Constant> constants;
 
   /// Whether the root has any Host API definitions.
   bool containsHostApi;
@@ -843,19 +878,20 @@ class Root extends Node {
   /// Whether the root has any Proxy API definitions.
   bool containsProxyApi;
 
-  /// Whether the root has any event channel definitions.
-  bool containsEventChannel;
+  /// Whether any `@HostApi` in the root declares a `Stream<T>` method.
+  bool get containsHostStream => apis.whereType<AstHostApi>().any(
+    (AstHostApi api) => api.methods.any((Method m) => m.isStream),
+  );
 
   /// Returns true if the number of custom types would exceed the available enumerations
   /// on the standard codec.
   bool get requiresOverflowClass =>
-      classes.length - _numberOfSealedClasses() + enums.length >=
-      totalCustomCodecKeysAllowed;
+      classes.length - _numberOfSealedClasses() + enums.length >= totalCustomCodecKeysAllowed;
 
   int _numberOfSealedClasses() => classes.where((Class c) => c.isSealed).length;
 
   @override
   String toString() {
-    return '(Root classes:$classes apis:$apis enums:$enums)';
+    return '(Root classes:$classes apis:$apis enums:$enums lists:$lists maps:$maps containsHostApi:$containsHostApi containsFlutterApi:$containsFlutterApi containsProxyApi:$containsProxyApi constants:$constants)';
   }
 }

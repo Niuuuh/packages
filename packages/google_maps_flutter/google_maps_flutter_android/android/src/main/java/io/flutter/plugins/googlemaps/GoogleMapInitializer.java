@@ -1,43 +1,63 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
 package io.flutter.plugins.googlemaps;
 
 import android.content.Context;
+import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import com.google.android.gms.maps.MapView;
 import com.google.android.gms.maps.MapsInitializer;
 import com.google.android.gms.maps.OnMapsSdkInitializedCallback;
 import io.flutter.plugin.common.BinaryMessenger;
+import kotlin.coroutines.Continuation;
 
 /** GoogleMaps initializer used to initialize the Google Maps SDK with preferred settings. */
-final class GoogleMapInitializer
-    implements OnMapsSdkInitializedCallback, Messages.MapsInitializerApi {
+final class GoogleMapInitializer implements OnMapsSdkInitializedCallback, MapsInitializerApi {
+  private static final String TAG = "GoogleMapInitializer";
   private final Context context;
-  private static Messages.Result<Messages.PlatformRendererType> initializationResult;
+  private static @Nullable Continuation<? super PlatformRendererType> initializationContinuation;
   private boolean rendererInitialized = false;
 
   GoogleMapInitializer(Context context, BinaryMessenger binaryMessenger) {
     this.context = context;
 
-    Messages.MapsInitializerApi.setUp(binaryMessenger, this);
+    MapsInitializerApi.Companion.setUp(binaryMessenger, this);
+  }
+
+  @Nullable
+  @Override
+  public Object initializeWithPreferredRenderer(
+      @Nullable PlatformRendererType type,
+      @NonNull Continuation<? super PlatformRendererType> continuation) {
+    if (rendererInitialized || initializationContinuation != null) {
+      throw new FlutterError(
+          "Renderer already initialized", "Renderer initialization called multiple times", null);
+    } else {
+      initializationContinuation = continuation;
+      initializeWithRendererRequest(Convert.toMapRendererType(type));
+      return ResultUtilsKt.coroutineSuspended();
+    }
   }
 
   @Override
-  public void initializeWithPreferredRenderer(
-      @Nullable Messages.PlatformRendererType type,
-      @NonNull Messages.Result<Messages.PlatformRendererType> result) {
-    if (rendererInitialized || initializationResult != null) {
-      result.error(
-          new Messages.FlutterError(
-              "Renderer already initialized",
-              "Renderer initialization called multiple times",
-              null));
-    } else {
-      initializationResult = result;
-      initializeWithRendererRequest(Convert.toMapRendererType(type));
+  public void warmup() {
+    Log.i(TAG, "Google Maps warmup started.");
+    try {
+      // This creates a fake map view in order to trigger the SDK's
+      // initialization. For context, see
+      // https://github.com/flutter/flutter/issues/28493#issuecomment-2919150669.
+      MapView mv = new MapView(context);
+      mv.onCreate(null);
+      mv.onResume();
+      mv.onPause();
+      mv.onDestroy();
+      Log.i(TAG, "Maps warmup complete.");
+    } catch (Exception e) {
+      throw new FlutterError("Could not warm up", e.toString(), null);
     }
   }
 
@@ -56,22 +76,23 @@ final class GoogleMapInitializer
   @Override
   public void onMapsSdkInitialized(@NonNull MapsInitializer.Renderer renderer) {
     rendererInitialized = true;
-    if (initializationResult != null) {
+    if (initializationContinuation != null) {
       switch (renderer) {
         case LATEST:
-          initializationResult.success(Messages.PlatformRendererType.LATEST);
+          ResultUtilsKt.resumeWithValue(initializationContinuation, PlatformRendererType.LATEST);
           break;
         case LEGACY:
-          initializationResult.success(Messages.PlatformRendererType.LEGACY);
+          ResultUtilsKt.resumeWithValue(initializationContinuation, PlatformRendererType.LEGACY);
           break;
         default:
-          initializationResult.error(
-              new Messages.FlutterError(
+          ResultUtilsKt.resumeWithException(
+              initializationContinuation,
+              new FlutterError(
                   "Unknown renderer type",
                   "Initialized with unknown renderer type",
                   renderer.name()));
       }
-      initializationResult = null;
+      initializationContinuation = null;
     }
   }
 }

@@ -79,16 +79,12 @@ class _SvgFinder extends MatchFinder {
 
   @override
   bool matches(Element candidate) {
-    return _getBytesLoader(
-      candidate,
-      (BytesLoader loader) => loader == _svg,
-    );
+    return _getBytesLoader(candidate, (BytesLoader loader) => loader == _svg);
   }
 }
 
 class _SvgAssetWithPathFinder extends MatchFinder {
-  _SvgAssetWithPathFinder({required String svgPath, super.skipOffstage})
-      : _svgPath = svgPath;
+  _SvgAssetWithPathFinder({required this._svgPath, super.skipOffstage});
   final String _svgPath;
 
   @override
@@ -96,16 +92,12 @@ class _SvgAssetWithPathFinder extends MatchFinder {
 
   @override
   bool matches(Element candidate) {
-    return _getBytesLoader(
-      candidate,
-      (SvgAssetLoader loader) => loader.assetName == _svgPath,
-    );
+    return _getBytesLoader(candidate, (SvgAssetLoader loader) => loader.assetName == _svgPath);
   }
 }
 
 class _SvgNetworkWithUrlFinder extends MatchFinder {
-  _SvgNetworkWithUrlFinder({required String url, super.skipOffstage})
-      : _url = url;
+  _SvgNetworkWithUrlFinder({required this._url, super.skipOffstage});
   final String _url;
 
   @override
@@ -113,16 +105,12 @@ class _SvgNetworkWithUrlFinder extends MatchFinder {
 
   @override
   bool matches(Element candidate) {
-    return _getBytesLoader(
-      candidate,
-      (SvgNetworkLoader loader) => loader.url == _url,
-    );
+    return _getBytesLoader(candidate, (SvgNetworkLoader loader) => loader.url == _url);
   }
 }
 
 class _SvgFileWithPathFinder extends MatchFinder {
-  _SvgFileWithPathFinder({required String path, super.skipOffstage})
-      : _path = path;
+  _SvgFileWithPathFinder({required this._path, super.skipOffstage});
   final String _path;
 
   @override
@@ -130,16 +118,12 @@ class _SvgFileWithPathFinder extends MatchFinder {
 
   @override
   bool matches(Element candidate) {
-    return _getBytesLoader(
-      candidate,
-      (SvgFileLoader loader) => loader.file.path == _path,
-    );
+    return _getBytesLoader(candidate, (SvgFileLoader loader) => loader.file.path == _path);
   }
 }
 
 class _SvgMemoryWithBytesFinder extends MatchFinder {
-  _SvgMemoryWithBytesFinder({required Uint8List bytes, super.skipOffstage})
-      : _bytes = bytes;
+  _SvgMemoryWithBytesFinder({required this._bytes, super.skipOffstage});
   final Uint8List _bytes;
 
   @override
@@ -147,18 +131,12 @@ class _SvgMemoryWithBytesFinder extends MatchFinder {
 
   @override
   bool matches(Element candidate) {
-    return _getBytesLoader(
-      candidate,
-      (SvgBytesLoader loader) => loader.bytes == _bytes,
-    );
+    return _getBytesLoader(candidate, (SvgBytesLoader loader) => loader.bytes == _bytes);
   }
 }
 
-bool _getBytesLoader<T>(
-  Element candidate,
-  bool Function(T loader) matcher,
-) {
-  bool result = false;
+bool _getBytesLoader<T>(Element candidate, bool Function(T loader) matcher) {
+  var result = false;
   final Widget widget = candidate.widget;
   if (widget is SvgPicture) {
     final BytesLoader bytesLoader = widget.bytesLoader;

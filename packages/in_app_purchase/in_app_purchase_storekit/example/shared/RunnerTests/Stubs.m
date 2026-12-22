@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -39,10 +39,8 @@
         [[SKProductSubscriptionPeriodStub alloc] initWithMap:map[@"subscriptionPeriod"]];
     [self setValue:subscriptionPeriodSub forKey:@"subscriptionPeriod"];
     [self setValue:map[@"paymentMode"] ?: @(0) forKey:@"paymentMode"];
-    if (@available(iOS 12.2, *)) {
-      [self setValue:map[@"identifier"] ?: [NSNull null] forKey:@"identifier"];
-      [self setValue:map[@"type"] ?: @(0) forKey:@"type"];
-    }
+    [self setValue:map[@"identifier"] ?: [NSNull null] forKey:@"identifier"];
+    [self setValue:map[@"type"] ?: @(0) forKey:@"type"];
   }
   return self;
 }
@@ -71,14 +69,11 @@
     [self setValue:discount ?: [NSNull null] forKey:@"introductoryPrice"];
     [self setValue:map[@"subscriptionGroupIdentifier"] ?: [NSNull null]
             forKey:@"subscriptionGroupIdentifier"];
-    if (@available(iOS 12.2, *)) {
-      NSMutableArray *discounts = [[NSMutableArray alloc] init];
-      for (NSDictionary *discountMap in map[@"discounts"]) {
-        [discounts addObject:[[SKProductDiscountStub alloc] initWithMap:discountMap]];
-      }
-
-      [self setValue:discounts forKey:@"discounts"];
+    NSMutableArray *discounts = [[NSMutableArray alloc] init];
+    for (NSDictionary *discountMap in map[@"discounts"]) {
+      [discounts addObject:[[SKProductDiscountStub alloc] initWithMap:discountMap]];
     }
+    [self setValue:discounts forKey:@"discounts"];
   }
   return self;
 }
@@ -488,7 +483,6 @@
     restoreCompletedTransactionsFinished:
         (nullable RestoreCompletedTransactionsFinished)restoreCompletedTransactionsFinished
                    shouldAddStorePayment:(nullable ShouldAddStorePayment)shouldAddStorePayment
-                        updatedDownloads:(nullable UpdatedDownloads)updatedDownloads
                         transactionCache:(nonnull id<FLTTransactionCacheProtocol>)transactionCache {
   return [[PaymentQueueHandlerStub alloc] init];
 }
@@ -525,8 +519,7 @@
                 restoreTransactionFailed:(nullable RestoreTransactionFailed)restoreTransactionFailed
     restoreCompletedTransactionsFinished:
         (nullable RestoreCompletedTransactionsFinished)restoreCompletedTransactionsFinished
-                   shouldAddStorePayment:(nullable ShouldAddStorePayment)shouldAddStorePayment
-                        updatedDownloads:(nullable UpdatedDownloads)updatedDownloads {
+                   shouldAddStorePayment:(nullable ShouldAddStorePayment)shouldAddStorePayment {
   return [[PaymentQueueHandlerStub alloc] init];
 }
 
@@ -546,6 +539,12 @@
 
 // This FlutterPluginRegistrar is a protocol, so to make a stub it has to be implemented.
 @implementation FlutterPluginRegistrarStub
+
+// Implemented as a method rather than via @synthesize so that this compiles
+// against Flutter versions that do not yet declare `engineIdentifier`.
+- (int64_t)engineIdentifier {
+  return 0;
+}
 
 - (void)addApplicationDelegate:(nonnull NSObject<FlutterPlugin> *)delegate {
   if (self.addApplicationDelegateStub) {
@@ -610,6 +609,13 @@
     self.registerViewFactoryWithGestureRecognizersBlockingPolicyStub(
         factory, factoryId, gestureRecognizersBlockingPolicy);
   }
+}
+
+- (void)addSceneDelegate:(nonnull NSObject<FlutterSceneLifeCycleDelegate> *)delegate {
+}
+
+- (nullable NSObject *)valuePublishedByPlugin:(nonnull NSString *)pluginKey {
+  return nil;
 }
 
 @end
